@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<title>ORA-App, Prüfung der Regeln</title>
+<pre id="ergebnis">läuft …</pre>
+<script type="module">
+const frisch = `?frisch=${Date.now()}`;
+const [{ pruefen }, R, faelle] = await Promise.all([
+  import(`./pruefen.js${frisch}`), import(`../regeln.js${frisch}`),
+  fetch(`../testfaelle.json${frisch}`).then((a) => a.json())]);
+const { anzahl, fehler } = pruefen(R, faelle);
+document.title = fehler.length ? `${fehler.length} Fehler` : 'alles richtig';
+document.getElementById('ergebnis').textContent = `${anzahl} geprüft, ${fehler.length} Fehler\n\n${fehler.join('\n\n')}`;
+</script>
+</html>

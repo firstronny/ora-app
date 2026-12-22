@@ -1,0 +1,513 @@
+// Die Schirme der ORA-App. Entwurf: Canvas "ORA-App - Entwurf der Schirme".
+// Gerechnet und geprueft wird nur in regeln.js, gespeichert nur in speicher.js.
+import * as R from './regeln.js';
+import * as S from './speicher.js';
+
+// --- Bausteine -------------------------------------------------------------
+// Texte kommen nur als Textknoten auf den Schirm, nie als HTML: Namen stehen
+// auch in Dateien, die jemand anderes geschickt hat.
+
+function h(art, eigenschaften, ...kinder) {
+  const e = document.createElement(art);
+  for (const [k, w] of Object.entries(eigenschaften ?? {})) {
+    if (w === null || w === undefined || w === false) continue;
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), w);
+    else e.setAttribute(k, w === true ? '' : w);
+  }
+  e.append(...kinder.flat().filter((x) => x !== null && x !== undefined && x !== false));
+  return e;
+}
+
+function bild(klasse, breite, hoehe, inhalt) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', `0 0 ${breite} ${hoehe}`);
+  s.setAttribute('class', klasse);
+  s.setAttribute('aria-hidden', 'true');
+  s.innerHTML = inhalt;                      // nur feste Zeichnungen von hier
+  return s;
+}
+const pfeil = (links) => bild('pfeil', 24, 24, `<path d="${links ? 'M15 4 7 12l8 8' : 'M9 4l8 8-8 8'}"/>`);
+const punkte = () => bild('punkte', 24, 24, '<circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/>');
+
+const taste = (text, bei, klasse = '', mehr) => h('button', { type: 'button', class: `taste ${klasse}`, onclick: bei, ...mehr }, text);
+const zurueckTaste = (text, ziel) => h('button', { type: 'button', class: 'zurueck', onclick: () => hinauf(ziel) }, pfeil(true), text);
+const kopf = (...k) => h('header', null, ...k);
+const anzahl = (n, eins, viele) => `${n} ${n === 1 ? eins : viele}`;
+const wegpunkteText = (n) => anzahl(n, 'Wegpunkt', 'Wegpunkte');
+
+function inhaltText(rb) {
+  const belegt = rb.pruefungen.filter((p) => p.wegpunkte.length);
+  if (!belegt.length) return 'noch leer';
+  return `${anzahl(belegt.length, 'Prüfung', 'Prüfungen')}, ${wegpunkteText(belegt.reduce((n, p) => n + p.wegpunkte.length, 0))}`;
+}
+
+function datumText(iso) {
+  const d = new Date(iso);
+  const tag = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate());
+  const vor = Math.round((tag(new Date()) - tag(d)) / 86400000);
+  const uhr = d.toLocaleTimeString('de', { hour: '2-digit', minute: '2-digit' });
+  if (vor === 0) return `heute, ${uhr}`;
+  if (vor === 1) return `gestern, ${uhr}`;
+  const jahr = d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' };
+  return d.toLocaleDateString('de', { day: 'numeric', month: 'long', ...jahr });
+}
+
+// --- Wege ------------------------------------------------------------------
+// Der Ort steht hinter dem #, damit die Zurueck-Geste von Android dasselbe
+// tut wie der Pfeil oben links.
+
+const wurzel = document.getElementById('app');
+const rollstand = {};
+let leiste = null;       // { ort, text, zurueck } - "Rueckgaengig" unten
+let tastatur = null;     // Tastatur am PC, nur auf dem Wegpunkt-Schirm
+const ort = () => location.hash || '#/';
+const tiefe = () => history.state?.tiefe ?? 0;
+
+function gehe(ziel) {
+  rollstand[ort()] = scrollY;
+  history.pushState({ tiefe: tiefe() + 1 }, '', ziel);
+  zeichnen();
+  scrollTo(0, 0);
+}
+function ersetze(ziel) {
+  history.replaceState({ tiefe: tiefe() }, '', ziel);
+  zeichnen();
+  scrollTo(0, 0);
+}
+
+// history.back() wirkt erst einen Augenblick spaeter. Bis dahin nimmt der alte
+// Schirm nichts mehr an, sonst zaehlt ein Doppeltipp zweimal.
+function hinauf(ziel) {
+  if (tiefe() === 0) { ersetze(ziel); return; }
+  wurzel.inert = true;
+  for (const d of document.querySelectorAll('dialog')) d.remove();
+  tastatur = null;
+  history.back();
+}
+
+function zeichnen() {
+  for (const d of document.querySelectorAll('dialog')) d.remove();
+  tastatur = null;
+  if (leiste && leiste.ort !== ort()) leiste = null;
+  const [, was, id, nr, wp] = ort().split('/');
+  let schirm = null;
+  if (was === 'neu') schirm = neuesRoadbook();
+  else if (was === 'hilfe') schirm = hilfe();
+  else if (was === 'r') {
+    const rb = S.lesen(id);
+    const k = Number(nr) - 1;
+    if (rb && !nr) schirm = roadbook(rb);
+    else if (rb?.pruefungen[k] && !wp) schirm = pruefung(rb, k);
+    else if (rb?.pruefungen[k]) schirm = wegpunkt(rb, k, wp.charCodeAt(0) - 66);
+  }
+  if (!schirm) {
+    if (ort() !== '#/') { ersetze('#/'); return; }
+    schirm = roadbooks();
+  }
+  wurzel.replaceChildren(schirm);
+  wurzel.inert = false;
+}
+
+// --- Aendern ---------------------------------------------------------------
+
+function sichern(rb) {
+  try {
+    S.schreiben({ ...rb, geaendert: new Date().toISOString() });
+    return true;
+  } catch {
+    hinweis('Nicht gespeichert', 'Der Speicher dieses Handys ist voll oder gesperrt. Die letzte Änderung ist nicht gesichert.');
+    return false;
+  }
+}
+
+function pruefungSetzen(rb, k, p) {
+  rb.pruefungen[k] = p;
+  return sichern(rb);
+}
+
+// Aendern mit "Rueckgaengig" unten auf dem Schirm der Pruefung. Gemeldet wird
+// nur, was auch gespeichert ist; sonst bliebe der Fehler ungesehen.
+function mitRueckgaengig(rb, k, neu, text) {
+  const vorher = rb.pruefungen[k];
+  if (!pruefungSetzen(rb, k, neu)) { rb.pruefungen[k] = vorher; return false; }
+  leiste = {
+    ort: `#/r/${rb.id}/${k + 1}`, text,
+    zurueck: () => { if (pruefungSetzen(rb, k, vorher)) { leiste = null; zeichnen(); } },
+  };
+  return true;
+}
+
+const nameVergeben = (name, ausser) => S.alle().some((r) => r.name === name && r.id !== ausser);
+
+function freierName(name) {
+  for (let n = 2; ; n++) {
+    const zusatz = ` (${n})`;
+    const neu = name.slice(0, R.NAME_MAX - zusatz.length).trimEnd() + zusatz;
+    if (!nameVergeben(neu)) return neu;
+  }
+}
+
+// --- Blaetter von unten ----------------------------------------------------
+
+function blatt(titel, ...inhalt) {
+  const d = h('dialog', { class: 'blatt', 'aria-label': titel }, h('h2', null, titel), ...inhalt);
+  // Daneben getippt? Luecken und Rand gehoeren auch zum dialog, darum zaehlt
+  // die Stelle und nicht nur das Ziel.
+  d.addEventListener('click', (e) => {
+    const r = d.getBoundingClientRect();
+    if (e.target === d && (e.clientY < r.top || e.clientX < r.left || e.clientX > r.right)) weg(d);
+  });
+  d.addEventListener('close', () => d.remove());
+  document.body.append(d);
+  d.showModal();
+  return d;
+}
+const weg = (d) => { d.close(); d.remove(); };
+const zu = (e) => weg(e.currentTarget.closest('dialog'));
+const hinweis = (titel, text) => blatt(titel, h('p', null, text), taste('Schließen', zu, 'rahmen'));
+
+function menue(rb) {
+  const grund = R.hindernis(rb);
+  const punkt = (text, unter, bei, aus) => h('button', { type: 'button', class: 'punkt', disabled: aus, onclick: (e) => { zu(e); bei(); } },
+    text, unter && h('small', null, unter));
+  blatt(rb.name,
+    punkt('Teilen', grund ?? 'als Datei, etwa über WhatsApp oder Mail', () => teilen(rb), Boolean(grund)),
+    punkt('Umbenennen', null, () => umbenennen(rb)),
+    punkt('Kopieren', null, () => {
+      const kopie = { ...rb, id: S.neueId(), name: freierName(rb.name) };
+      if (!sichern(kopie)) return;
+      if (ort() === '#/') zeichnen(); else ersetze(`#/r/${kopie.id}`);
+      umbenennen(kopie);          // gleich einen Namen geben, der etwas sagt
+    }),
+    punkt('Löschen', 'fragt vorher nach', () => loeschenFragen(rb)),
+    taste('Schließen', zu, 'rahmen leise'));
+}
+
+function loeschenFragen(rb) {
+  blatt(`${rb.name} löschen?`,
+    h('p', null, `${inhaltText(rb)}. Das lässt sich nicht rückgängig machen.`),
+    h('p', null, 'Auf ORA ändert sich dadurch nichts.'),
+    taste('Löschen', () => { S.loeschen(rb.id); if (ort() === '#/') zeichnen(); else hinauf('#/'); }, 'rahmen amber'),
+    taste('Behalten', zu));
+}
+
+// Namensfeld fuer Anlegen und Umbenennen. fertig(name) bekommt nur gueltige.
+function namensfeld(wert, knopf, fertig, id) {
+  const eingabe = h('input', { id: 'name', type: 'text', value: wert, maxlength: R.NAME_MAX, autocomplete: 'off', enterkeyhint: 'done' });
+  const stand = h('p', { class: 'stand', 'aria-live': 'polite' });
+  const los = h('button', { type: 'submit', class: 'taste' }, knopf);
+  // setztZusammen: Android-Tastaturen bauen jedes Wort erst zusammen. Solange
+  // nicht ins Feld eingreifen, Zaehler und Taste aber mitfuehren.
+  const pruefen = (setztZusammen) => {
+    const sauber = R.nameSaeubern(eingabe.value);
+    if (sauber !== eingabe.value && !setztZusammen) {
+      const stelle = Math.max(0, eingabe.selectionStart - (eingabe.value.length - sauber.length));
+      eingabe.value = sauber;
+      eingabe.setSelectionRange(stelle, stelle);
+    }
+    const name = sauber.trim().replace(/ {2,}/g, ' ');
+    const doppelt = nameVergeben(name, id);
+    stand.textContent = doppelt ? 'Diesen Namen gibt es schon.' : `${sauber.length} von ${R.NAME_MAX} Zeichen. ORA zeigt ihn auch an.`;
+    stand.classList.toggle('rot', doppelt);
+    los.disabled = !R.nameGueltig(name) || doppelt;
+    return name;
+  };
+  eingabe.addEventListener('input', (e) => pruefen(e.isComposing));
+  eingabe.addEventListener('compositionend', () => pruefen(false));
+  const form = h('form', {
+    class: 'name',
+    onsubmit: (e) => { e.preventDefault(); const name = pruefen(false); if (!los.disabled) fertig(name); },
+  }, h('label', { for: 'name' }, 'Name der Rallye oder des Tages'), eingabe, stand, los);
+  pruefen(false);
+  return form;
+}
+
+function umbenennen(rb) {
+  const d = blatt('Name des Roadbooks', namensfeld(rb.name, 'Übernehmen', (name) => {
+    if (sichern({ ...rb, name })) { weg(d); zeichnen(); }
+  }, rb.id), taste('Abbrechen', zu, 'rahmen leise'));
+  d.querySelector('input').focus();
+}
+
+// --- Teilen und Oeffnen ----------------------------------------------------
+
+async function teilen(rb) {
+  // .txt und nicht .json: Android gibt nur bestimmte Dateiarten an andere
+  // Apps weiter, und .json ist nicht dabei (REGELWERK 7.3).
+  const datei = new File([R.zuDatensatz(rb)], R.dateiname(rb.name), { type: 'text/plain' });
+  if (navigator.canShare?.({ files: [datei] })) {
+    try { await navigator.share({ files: [datei] }); return; } catch (e) {
+      if (e.name === 'AbortError') return;    // selbst abgebrochen
+    }
+  }
+  const a = h('a', { href: URL.createObjectURL(datei), download: datei.name });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+
+function dateiOeffnen() {
+  // Eingehaengt, weil Safari ein loses Feld waehrend der Auswahl wegraeumen
+  // kann. Ein liegengebliebenes raeumt der naechste Aufruf weg.
+  document.getElementById('dateiwahl')?.remove();
+  const wahl = h('input', { id: 'dateiwahl', type: 'file', hidden: true, accept: '.txt,.json,text/plain,application/json' });
+  document.body.append(wahl);
+  wahl.addEventListener('change', async () => {
+    try { await annehmen(await wahl.files[0].text()); } catch { hinweis('Nicht geöffnet', 'Die Datei lässt sich nicht lesen.'); }
+  });
+  wahl.click();
+}
+
+function annehmen(text) {
+  const p = R.datensatzPruefen(text);
+  if (p.ergebnis !== 'angenommen') {
+    // Diese beiden Saetze sprechen beim Empfang auf ORA, hier passt anderes.
+    const eigene = {
+      AUFBAU: 'Das ist kein Roadbook für ORA, oder die Datei ist beschädigt.',
+      FORMAT_UNBEKANNT: 'Die Datei kommt von einer neueren Fassung der App. Bitte die App mit Internet einmal neu öffnen.',
+    };
+    hinweis('Nicht geöffnet', eigene[p.code] ?? p.meldung);
+    return;
+  }
+  const neu = R.ausDatensatz(text);
+  const ablegen = (rb) => {
+    try { S.schreiben(rb); } catch { hinweis('Nicht gespeichert', 'Der Speicher dieses Handys ist voll oder gesperrt.'); return; }
+    gehe(`#/r/${rb.id}`);
+  };
+  const alt = S.alle().find((r) => r.name === neu.name);
+  if (!alt) { ablegen({ ...neu, id: S.neueId() }); return; }
+  blatt('Dieses Roadbook gibt es schon',
+    h('p', null, `${neu.name} ist schon in der App, geändert ${datumText(alt.geaendert)}. Die Datei ist von ${datumText(neu.geaendert)}.`),
+    taste('Beide behalten', () => ablegen({ ...neu, id: S.neueId(), name: freierName(neu.name) })),
+    taste('Durch die Datei ersetzen', () => ablegen({ ...neu, id: alt.id }), 'rahmen'),
+    taste('Abbrechen', zu, 'rahmen leise'));
+}
+
+// --- Installieren ----------------------------------------------------------
+// Auf dem iPhone hat die App auf dem Home-Bildschirm einen eigenen Speicher.
+// Wer vorher im Browser eintraegt, findet es dort nicht wieder. Darum steht
+// der Hinweis vor dem ersten Roadbook und nicht erst danach.
+
+let angebot = null;
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); angebot = e; if (ort() === '#/') zeichnen(); });
+addEventListener('appinstalled', () => { angebot = null; if (ort() === '#/') zeichnen(); });
+
+function installieren() {
+  const istApp = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if (istApp || !matchMedia('(pointer: coarse)').matches) return null;
+  const iphone = 'standalone' in navigator;
+  let wie = 'Oben im Menü des Browsers auf „App installieren“ oder „Zum Startbildschirm“ tippen.';
+  if (iphone) wie = 'Im Browser auf das Teilen-Symbol tippen, dann auf „Zum Home-Bildschirm“. Roadbooks, die hier im Browser entstehen, wandern nicht mit.';
+  if (angebot) wie = 'Danach öffnet sie sich mit einem Tipp, auch ohne Internet.';
+  return h('section', { class: 'kasten' }, h('h2', null, 'Zuerst als App ablegen'), h('p', null, wie),
+    angebot && taste('App installieren', async () => { await angebot.prompt(); angebot = null; zeichnen(); }, 'rahmen blau'));
+}
+
+// --- Schirme ---------------------------------------------------------------
+
+function roadbooks() {
+  const liste = S.alle();
+  if (!liste.length) return hilfe(true);
+  return h('main', null,
+    kopf(h('h1', null, 'Meine Roadbooks'), h('button', { type: 'button', class: 'eck', 'aria-label': 'Hilfe', onclick: () => gehe('#/hilfe') }, '?')),
+    installieren(),
+    h('ul', null, liste.map((rb) => h('li', { class: 'karte' },
+      h('button', { type: 'button', class: 'haupt', onclick: () => gehe(`#/r/${rb.id}`) },
+        h('b', null, rb.name), h('small', null, inhaltText(rb)), h('small', null, `geändert ${datumText(rb.geaendert)}`)),
+      h('button', { type: 'button', class: 'eck', 'aria-label': `Mehr zu ${rb.name}`, onclick: () => menue(rb) }, punkte())))),
+    h('footer', null, taste('Neues Roadbook', () => gehe('#/neu')), taste('Datei öffnen', dateiOeffnen, 'rahmen')));
+}
+
+function hilfe(erster) {
+  const G = '<rect x="2" y="2" width="146" height="101" rx="12" fill="#2a2f36" stroke="#4a525c" stroke-width="2"/><rect x="12" y="12" width="126" height="81" rx="3" fill="#000"/>';
+  const T = [0, 1, 2, 3].flatMap((j) => [0, 1, 2].map((i) => `<rect x="${57 + i * 13}" y="${44 + j * 13}" width="10" height="10" rx="2" fill="#4a525c"/>`)).join('');
+  const handy = `<rect x="47" y="2" width="56" height="101" rx="9" fill="#0d1216" stroke="#4a525c" stroke-width="2"/><rect x="55" y="14" width="40" height="22" rx="3" fill="#071722" stroke="#4db8ff" stroke-width="2"/>${T}`;
+  const zwei = '<rect x="8" y="14" width="44" height="78" rx="8" fill="#0d1216" stroke="#4a525c" stroke-width="2"/><rect x="98" y="14" width="44" height="78" rx="8" fill="#0d1216" stroke="#4a525c" stroke-width="2"/><path d="M60 53h28M78 43l10 10-10 10" fill="none" stroke="#4db8ff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>';
+  const schritt = (zeichnung, titel, text) => h('li', null, bild('zeichnung', 150, 105, zeichnung), h('div', null, h('h2', null, titel), h('p', null, text)));
+  return h('main', { class: 'hilfe' },
+    erster ? null : kopf(zurueckTaste('Roadbooks', '#/')),
+    h('h1', null, 'Roadbook am Handy eintragen, auf ORA fahren'),
+    installieren(),
+    h('ol', null,
+      schritt(handy, '1. Eintragen', 'Zeiten und Strecken aus dem Roadbook abtippen. Auch zu Hause, ohne Internet.'),
+      schritt(zwei, '2. Teilen', 'Als Datei an Fahrer oder Beifahrer schicken. Das ist auch die Sicherung.'),
+      schritt(`${G}<path d="M52 54l16 16 32-36" fill="none" stroke="#4a525c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`,
+        '3. An ORA senden', 'Kommt noch, sobald das Gerät empfangen kann. Bis dahin am Gerät eintippen.')),
+    erster
+      ? h('footer', null, taste('Erstes Roadbook anlegen', () => gehe('#/neu')), taste('Datei öffnen', dateiOeffnen, 'rahmen'))
+      : h('section', { class: 'schreibweisen' }, h('h2', null, 'So wird getippt'),
+        h('dl', null, [['111', '1:11'], ['82', '1:22, also 82 Sekunden'], ['1:10,5', '1:10,5 mit Zehntel'], ['155', '155 m'], ['0,78', '780 m']]
+          .map(([a, b]) => h('div', null, h('dt', null, a), h('dd', null, b))))));
+}
+
+function neuesRoadbook() {
+  return h('main', null, kopf(zurueckTaste('Roadbooks', '#/')), h('h1', null, 'Neues Roadbook'),
+    namensfeld('', 'Anlegen', (name) => {
+      const rb = { id: S.neueId(), name, pruefungen: Array.from({ length: R.PRUEFUNGEN }, R.leerePruefung) };
+      if (sichern(rb)) ersetze(`#/r/${rb.id}`);
+    }));
+}
+
+const strecke = (p) => p.wegpunkte[p.wegpunkte.length - 1].strecke;
+const zeit = (p) => p.wegpunkte[p.wegpunkte.length - 1].zeit;
+
+function roadbook(rb) {
+  const grund = R.hindernis(rb);
+  return h('main', { class: 'dicht' },
+    kopf(zurueckTaste('Roadbooks', '#/'), h('button', { type: 'button', class: 'eck', 'aria-label': 'Mehr zu diesem Roadbook', onclick: () => menue(rb) }, punkte())),
+    h('h1', null, rb.name),
+    h('ul', null, rb.pruefungen.map((p, k) => {
+      const n = p.wegpunkte.length;
+      const rot = R.rote(p)[0];
+      let unter = null;
+      if (rot) unter = h('small', { class: 'rot' }, `Wegpunkt ${rot.wp} ist ungültig`);
+      else if (n) unter = h('small', { class: 'zahl' }, `${R.zeitText(zeit(p))}  ${strecke(p) ? R.streckeText(strecke(p)) : 'nur Zeit'}`);
+      return h('li', null, h('button', { type: 'button', class: `zeile ${n ? '' : 'leer'}`, onclick: () => gehe(`#/r/${rb.id}/${k + 1}`) },
+        h('span', { class: 'marke' }, `P${k + 1}`), h('span', { class: 'mitte' }, n ? wegpunkteText(n) : 'leer', unter), pfeil(false)));
+    })),
+    h('footer', null, grund && h('p', { class: 'grund' }, grund), taste('Teilen', () => teilen(rb), '', { disabled: Boolean(grund) })));
+}
+
+function pruefung(rb, k) {
+  const p = rb.pruefungen[k];
+  const n = p.wegpunkte.length;
+  const hier = `#/r/${rb.id}/${k + 1}`;
+  const rote = R.rote(p);
+  const wert = (t, w, klasse = '') => h('div', null, h('dt', null, t), h('dd', { class: klasse }, w));
+  const zeileVon = (w, i) => {
+    const b = R.buchstabe(i);
+    const v = R.vorgaenger(p, i);
+    const zr = R.meldung(p, i, 'zeit');
+    const sr = R.meldung(p, i, 'strecke');
+    const rot = zr ?? sr;
+    return h('li', null, h('button', { type: 'button', class: `zeile wp ${rot ? 'falsch' : ''}`, 'aria-label': `Wegpunkt ${b} ändern, ${R.zeitText(w.zeit)}${rot ? ', ungültig' : ''}`, onclick: () => gehe(`${hier}/${b}`) },
+      h('span', { class: 'marke' }, b), h('span', { class: `zeit ${zr ? 'rot' : ''}` }, R.zeitText(w.zeit)),
+      h('span', { class: 'rechts zahl' },
+        h('span', { class: sr ? 'rot' : w.streckeGetippt ? '' : 'grau' }, w.streckeGetippt ? R.streckeText(w.strecke) : 'ohne Strecke'),
+        h('span', { class: rot ? 'rot satz' : w.streckeGetippt ? 'amber' : 'grau' }, rot ?? (w.streckeGetippt ? R.schnittText(w.strecke - v.strecke, w.zeit - v.zeit) : 'nur Zeit'))),
+      pfeil(false)));
+  };
+  return h('main', null,
+    kopf(zurueckTaste('Roadbook', `#/r/${rb.id}`), h('span', { class: 'marke gross' }, `P${k + 1}`)),
+    h('h1', null, `Prüfung ${k + 1}`),
+    n ? h('dl', { class: 'summe' }, wert('Zeit', R.zeitText(zeit(p))), wert('Strecke', strecke(p) ? R.streckeText(strecke(p)) : 'nur Zeit'),
+      rote.length ? wert('Schnitt', '---', 'grau') : wert('Schnitt', R.schnittText(strecke(p), zeit(p)), strecke(p) ? 'amber' : 'grau')) : null,
+    n ? h('ul', null, p.wegpunkte.map(zeileVon)) : h('p', null, 'Noch kein Wegpunkt. A ist der Start, eingetragen wird ab B.'),
+    n < R.WEGPUNKTE && (rote.length
+      ? taste(`Erst Wegpunkt ${rote[0].wp} berichtigen`, null, 'rahmen', { disabled: true })
+      : taste(`Wegpunkt ${R.buchstabe(n)} eintragen`, () => gehe(`${hier}/${R.buchstabe(n)}`), 'rahmen blau')),
+    n ? taste('Prüfung leeren', () => {
+      if (mitRueckgaengig(rb, k, { ...p, wegpunkte: [] }, `Prüfung ${k + 1} geleert`)) { zeichnen(); scrollTo(0, 0); }
+    }, 'rahmen leise') : null,
+    leiste && h('div', { class: 'leiste', role: 'status' }, h('span', null, leiste.text), taste('Rückgängig', leiste.zurueck, 'rahmen blau')));
+}
+
+function wegpunkt(rb, k, i) {
+  const hier = `#/r/${rb.id}/${k + 1}`;
+  const anfang = rb.pruefungen[k];
+  const n = anfang.wegpunkte.length;
+  // Neu entsteht nur der eine direkt hinter dem letzten (REGELWERK 4.4).
+  if (!(i >= 0 && i < R.WEGPUNKTE && i <= n) || (i === n && R.rote(anfang).length)) return null;
+
+  let feld = 'zeit';
+  let puffer = '';
+  const p = () => rb.pruefungen[k];
+  const setzen = (neu) => { pruefungSetzen(rb, k, neu); auffrischen(); };
+  const waehlen = (f) => { feld = f; puffer = ''; auffrischen(); };
+  const art = (modus) => { if (p().modus !== modus) { puffer = ''; setzen({ ...p(), modus }); } };
+  const druck = (t) => {
+    if (t === 'C') { puffer = ''; if (!istLeer()) setzen(R.leeren(p(), i, feld)); return; }
+    const neu = R.druecken(feld, puffer, t);
+    if (neu === null) return;
+    puffer = neu;
+    setzen(R.tippen(p(), i, feld, puffer));
+  };
+  const istLeer = () => !R.wegpunkt(p(), i)[`${feld}Getippt`];
+  const kannFertig = () => R.gueltig(p(), i) || R.unberuehrt(p(), i);
+  const kannWeiter = () => R.gueltig(p(), i) && i + 1 < R.WEGPUNKTE && (i + 1 < p().wegpunkte.length || !R.rote(p()).length);
+  const weiter = () => { if (kannWeiter()) ersetze(`${hier}/${R.buchstabe(i + 1)}`); };
+
+  // Gedrueckt zaehlt der Aufsetzer, nicht das Abheben: So geht beim Tippen
+  // mit zwei Daumen keine Ziffer verloren. click bleibt fuer Tastatur und
+  // Bedienhilfen (detail 0).
+  const ziffer = (t, name) => h('button', {
+    type: 'button', class: /\d/.test(t) ? '' : 'sonder', 'aria-label': name,
+    onpointerdown: (e) => { if (e.button === 0) druck(t); }, onclick: (e) => { if (e.detail === 0) druck(t); },
+  }, t === 'trenner' ? ':' : t);
+
+  const trennTaste = ziffer('trenner');
+  const abA = h('button', { type: 'button', onclick: () => art('abA') }, 'Ab A');
+  const abschnitt = h('button', { type: 'button', onclick: () => art('abschnitt') }, 'Abschnitt');
+  const fertig = taste('Fertig', () => { if (kannFertig()) hinauf(hier); }, 'klein');
+  const vor = taste([R.buchstabe(i + 1), pfeil(false)], weiter, 'rahmen', { 'aria-label': `Weiter zu Wegpunkt ${R.buchstabe(i + 1)}` });
+  const entfernen = taste('Entfernen', () => {
+    if (mitRueckgaengig(rb, k, R.entfernen(p(), i), `Wegpunkt ${R.buchstabe(i)} entfernt`)) hinauf(hier);
+  }, 'rahmen leise');
+  const schnitt = h('span', { class: 'zahl' });
+  const felder = Object.fromEntries(['zeit', 'strecke'].map((f) => {
+    const teile = { titel: h('span', { class: 'titel' }), wert: h('span', { class: 'wert' }), unter: h('span', { class: 'unter' }) };
+    teile.kasten = h('button', { type: 'button', class: 'feld', onclick: () => waehlen(f) }, teile.titel, h('span', { class: 'rechts' }, teile.wert, teile.unter));
+    return [f, teile];
+  }));
+
+  function auffrischen() {
+    const pr = p();
+    const w = R.wegpunkt(pr, i);
+    const v = R.vorgaenger(pr, i);
+    const jeAbschnitt = pr.modus === 'abschnitt';
+    const neu = R.unberuehrt(pr, i);
+    for (const f of ['zeit', 'strecke']) {
+      const t = felder[f];
+      const text = f === 'zeit' ? R.zeitText : R.streckeText;
+      const teil = text(Math.max(0, w[f] - v[f]));
+      const rot = neu ? null : R.meldung(pr, i, f);
+      t.titel.textContent = `${f === 'zeit' ? 'Zeit' : 'Strecke'} ${jeAbschnitt ? 'im Abschnitt' : 'ab A'}`;
+      t.wert.textContent = jeAbschnitt ? teil : text(w[f]);
+      t.unter.textContent = rot ?? (jeAbschnitt ? `ab A ${text(w[f])}` : `Abschnitt ${teil}`);
+      t.kasten.className = `feld ${feld === f ? 'aktiv' : ''} ${rot ? 'falsch' : ''} ${w[`${f}Getippt`] ? '' : 'geerbt'}`;
+      t.kasten.setAttribute('aria-pressed', feld === f);
+    }
+    const s = R.gueltig(pr, i) ? R.schnittText(w.strecke - v.strecke, w.zeit - v.zeit) : '---';
+    schnitt.textContent = s;
+    schnitt.className = `zahl ${s === '---' ? 'grau' : 'amber'}`;
+    abA.setAttribute('aria-pressed', !jeAbschnitt);
+    abschnitt.setAttribute('aria-pressed', jeAbschnitt);
+    const tr = R.trenner(feld, puffer);
+    trennTaste.textContent = tr ?? ',';
+    trennTaste.setAttribute('aria-label', tr === ':' ? 'Doppelpunkt' : 'Komma');
+    trennTaste.classList.toggle('stumm', !tr);
+    fertig.disabled = !kannFertig();
+    vor.disabled = !kannWeiter();
+    entfernen.disabled = neu && i >= pr.wegpunkte.length;
+  }
+
+  tastatur = (e) => {
+    if (/^\d$/.test(e.key)) druck(e.key);
+    else if (e.key === ',' || e.key === '.' || e.key === ':') druck('trenner');
+    else if (e.key === 'Backspace' || e.key === 'Delete') druck('C');
+    else return;
+    e.preventDefault();
+  };
+
+  auffrischen();
+  return h('main', { class: 'eingabe' },
+    kopf(h('h1', { class: 'marke gross', 'aria-label': `Prüfung ${k + 1}, Wegpunkt ${R.buchstabe(i)}` }, `P${k + 1}·${R.buchstabe(i)}`), fertig),
+    h('div', { class: 'haelften' }, abA, abschnitt),
+    felder.zeit.kasten, felder.strecke.kasten,
+    h('p', { class: 'schnitt' }, h('span', null, 'Schnitt'), schnitt),
+    h('div', { class: 'ziffern' }, [...'789456123'].map((t) => ziffer(t)), ziffer('C', 'Feld leeren'), ziffer('0'), trennTaste),
+    h('nav', null,
+      taste([pfeil(true), R.davor(i)], () => ersetze(`${hier}/${R.buchstabe(i - 1)}`), 'rahmen', { disabled: i === 0, 'aria-label': `Zurück zu Wegpunkt ${R.davor(i)}` }),
+      entfernen, vor));
+}
+
+// --- Los -------------------------------------------------------------------
+
+history.scrollRestoration = 'manual';
+addEventListener('popstate', () => { zeichnen(); scrollTo(0, rollstand[ort()] ?? 0); });
+addEventListener('storage', () => { if (!document.querySelector('dialog')) zeichnen(); });
+addEventListener('keydown', (e) => {
+  if (tastatur && !e.ctrlKey && !e.metaKey && !e.altKey && !document.querySelector('dialog')) tastatur(e);
+});
+navigator.storage?.persist?.();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+zeichnen();

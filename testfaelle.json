@@ -1,0 +1,4716 @@
+{
+ "_hinweis": [
+  "Testfaelle zu REGELWERK.md. Die Firmware gibt vor, was die App hoechstens darf: Neues erst als Regel im Regelwerk und hier, dann in der Firmware, zuletzt in der App.",
+  "eingabe: 'tasten' sind die Tastendruecke in Reihenfolge. Jedes ':' und ',' steht fuer EINEN Druck auf die Trennertaste - welches Zeichen sie setzt, bestimmt REGELWERK 3. Tasten, die nichts annehmen, bleiben stumm. 'ergebnis' ist Millisekunden (zeit) bzw. Meter (strecke).",
+  "bearbeiten: Jede Folge beginnt mit einer leeren Pruefung in Eingabeart abA. Jeder Schritt oeffnet den Wegpunkt 'wp' mit leerer Eingabe, setzt ggf. 'eingabeart', waehlt 'feld' und fuehrt 'aktion' aus (tippen / leeren / entfernen). 'ergebnis.wegpunkte' listet B bis zum letzten Wegpunkt mit einem getippten Feld; die Strecke steht dort als Zahl, auch wenn sie geerbt ist. 'zaehlt' nach REGELWERK 6.3, 'rot' nach 6.4.",
+  "datensatz: 'datensatz' ist das JSON aus REGELWERK 7.1, 'roh' ein Text, der kein gueltiges JSON ist. 'erwartet' nach 7.2.",
+  "geraetFolgt: true heisst, die Regel ist entschieden, das Geraet kennt sie beim Tippen aber noch nicht ([Geraet folgt] im REGELWERK)."
+ ],
+ "regelwerk": "REGELWERK.md, Stand 2026-12-22, Firmware V26.12.9",
+ "eingabe": [
+  {
+   "feld": "zeit",
+   "tasten": "5",
+   "ergebnis": 5000,
+   "notiz": "Eine Ziffer: Sekunden"
+  },
+  {
+   "feld": "zeit",
+   "tasten": "111",
+   "ergebnis": 71000,
+   "notiz": "Mikrowelle: 1:11"
+  },
+  {
+   "feld": "zeit",
+   "tasten": "82",
+   "ergebnis": 82000,
+   "notiz": "Sekunden ueber 59 werden weitergetragen"
+  },
+  {
+   "feld": "zeit",
+   "tasten": "199",
+   "ergebnis": 159000,
+   "notiz": "1 min + 99 s = 2:39"
+  },
+  {
+   "feld": "zeit",
+   "tasten": "500",
+   "ergebnis": 300000,
+   "notiz": "5:00"
+  },
+  {
+   "feld": "zeit",
+   "tasten": "1200",
+   "ergebnis": 720000,
+   "notiz": "12:00"
+  },
+  {
+   "feld": "zeit",
+   "tasten": "12:00",
+   "ergebnis": 720000,
+   "notiz": "Mit Doppelpunkt"
+  },
+  {
+   "feld": "zeit",
+   "tasten": "1:75",
+   "ergebnis": 135000,
+   "notiz": "Auch nach dem Doppelpunkt keine Grenze bei 59"
+  },
+  {
+   "feld": "zeit",
+   "tasten": ":15,5",
+   "ergebnis": 15500,
+   "notiz": "Doppelpunkt am Anfang, Zehntel"
+  },
+  {
+   "feld": "zeit",
+   "tasten": "1:10,5",
+   "ergebnis": 70500,
+   "notiz": "Zehntel"
+  },
+  {
+   "feld": "zeit",
+   "tasten": "1:10,55",
+   "ergebnis": 70500,
+   "notiz": "Zweite Zehntelziffer wird nicht angenommen"
+  },
+  {
+   "feld": "zeit",
+   "tasten": "1,5",
+   "ergebnis": 65000,
+   "notiz": "Die Trennertaste setzt in der Zeit zuerst den Doppelpunkt: 1:5"
+  },
+  {
+   "feld": "zeit",
+   "tasten": "5:",
+   "ergebnis": 300000,
+   "notiz": "Doppelpunkt am Ende: 5 Minuten"
+  },
+  {
+   "feld": "zeit",
+   "tasten": "0",
+   "ergebnis": 0,
+   "notiz": "Null"
+  },
+  {
+   "feld": "zeit",
+   "tasten": "0000000012",
+   "ergebnis": 1000,
+   "notiz": "Hoechstens 9 Zeichen - die zehnte Taste bleibt stumm"
+  },
+  {
+   "feld": "strecke",
+   "tasten": "155",
+   "ergebnis": 155,
+   "notiz": "Ohne Komma: Meter"
+  },
+  {
+   "feld": "strecke",
+   "tasten": "1000",
+   "ergebnis": 1000,
+   "notiz": "Ohne Komma: Meter"
+  },
+  {
+   "feld": "strecke",
+   "tasten": "0,78",
+   "ergebnis": 780,
+   "notiz": "Erste Nachkommastelle sind 100 m"
+  },
+  {
+   "feld": "strecke",
+   "tasten": "3,38",
+   "ergebnis": 3380
+  },
+  {
+   "feld": "strecke",
+   "tasten": "12,345",
+   "ergebnis": 12345,
+   "notiz": "Drei Nachkommastellen = auf den Meter"
+  },
+  {
+   "feld": "strecke",
+   "tasten": ",5",
+   "ergebnis": 500,
+   "notiz": "Komma am Anfang"
+  },
+  {
+   "feld": "strecke",
+   "tasten": "1,",
+   "ergebnis": 1000,
+   "notiz": "Komma am Ende"
+  },
+  {
+   "feld": "strecke",
+   "tasten": "1,5,",
+   "ergebnis": 1500,
+   "notiz": "Zweites Komma wird nicht angenommen"
+  },
+  {
+   "feld": "strecke",
+   "tasten": "1,2345",
+   "ergebnis": 1234,
+   "notiz": "Vierte Nachkommastelle wird nicht angenommen",
+   "geraetFolgt": true
+  },
+  {
+   "feld": "strecke",
+   "tasten": "0",
+   "ergebnis": 0,
+   "notiz": "Null (als Strecke ungueltig, als Eingabe aber moeglich)"
+  }
+ ],
+ "bearbeiten": [
+  {
+   "name": "Eine Pruefung von oben nach unten eintippen",
+   "schritte": [
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "500"
+    },
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "5,"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "1200"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "10,"
+    },
+    {
+     "wp": "D",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "1500"
+    },
+    {
+     "wp": "D",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "12,"
+    }
+   ],
+   "ergebnis": {
+    "eingabeart": "abA",
+    "wegpunkte": [
+     {
+      "zeit": 300000,
+      "strecke": 5000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     },
+     {
+      "zeit": 720000,
+      "strecke": 10000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     },
+     {
+      "zeit": 900000,
+      "strecke": 12000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     }
+    ],
+    "zaehlt": 3,
+    "rot": []
+   }
+  },
+  {
+   "name": "Ein geaenderter Wert verschiebt alle folgenden um dieselbe Differenz",
+   "schritte": [
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "500"
+    },
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "5,"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "1200"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "10,"
+    },
+    {
+     "wp": "D",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "1500"
+    },
+    {
+     "wp": "D",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "12,"
+    },
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "600"
+    }
+   ],
+   "ergebnis": {
+    "eingabeart": "abA",
+    "wegpunkte": [
+     {
+      "zeit": 360000,
+      "strecke": 5000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     },
+     {
+      "zeit": 780000,
+      "strecke": 10000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     },
+     {
+      "zeit": 960000,
+      "strecke": 12000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     }
+    ],
+    "zaehlt": 3,
+    "rot": []
+   }
+  },
+  {
+   "name": "Zeit und Strecke verschieben sich getrennt",
+   "schritte": [
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "500"
+    },
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "5,"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "1200"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "10,"
+    },
+    {
+     "wp": "D",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "1500"
+    },
+    {
+     "wp": "D",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "12,"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "11,"
+    }
+   ],
+   "ergebnis": {
+    "eingabeart": "abA",
+    "wegpunkte": [
+     {
+      "zeit": 300000,
+      "strecke": 5000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     },
+     {
+      "zeit": 720000,
+      "strecke": 11000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     },
+     {
+      "zeit": 900000,
+      "strecke": 13000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     }
+    ],
+    "zaehlt": 3,
+    "rot": []
+   }
+  },
+  {
+   "name": "ABSCHNITT: getippt wird die Dauer, gespeichert ab A",
+   "schritte": [
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "500"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "700",
+     "eingabeart": "abschnitt"
+    }
+   ],
+   "ergebnis": {
+    "eingabeart": "abschnitt",
+    "wegpunkte": [
+     {
+      "zeit": 300000,
+      "strecke": 0,
+      "zeitGetippt": true,
+      "streckeGetippt": false
+     },
+     {
+      "zeit": 720000,
+      "strecke": 0,
+      "zeitGetippt": true,
+      "streckeGetippt": false
+     }
+    ],
+    "zaehlt": 2,
+    "rot": []
+   }
+  },
+  {
+   "name": "ABSCHNITT: Strecke ebenso",
+   "schritte": [
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "500"
+    },
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "5,"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "700",
+     "eingabeart": "abschnitt"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "2,5",
+     "eingabeart": "abschnitt"
+    }
+   ],
+   "ergebnis": {
+    "eingabeart": "abschnitt",
+    "wegpunkte": [
+     {
+      "zeit": 300000,
+      "strecke": 5000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     },
+     {
+      "zeit": 720000,
+      "strecke": 7500,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     }
+    ],
+    "zaehlt": 2,
+    "rot": []
+   }
+  },
+  {
+   "name": "Wechsel der Eingabeart aendert keinen Wert",
+   "schritte": [
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "500"
+    },
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "5,"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "1200"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "10,"
+    },
+    {
+     "wp": "D",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "1500"
+    },
+    {
+     "wp": "D",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "12,"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "",
+     "eingabeart": "abschnitt"
+    }
+   ],
+   "ergebnis": {
+    "eingabeart": "abschnitt",
+    "wegpunkte": [
+     {
+      "zeit": 300000,
+      "strecke": 5000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     },
+     {
+      "zeit": 720000,
+      "strecke": 10000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     },
+     {
+      "zeit": 900000,
+      "strecke": 12000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     }
+    ],
+    "zaehlt": 3,
+    "rot": []
+   }
+  },
+  {
+   "name": "Tippen ersetzt den alten Wert, es haengt nicht an",
+   "schritte": [
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "500"
+    },
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "5,"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "1200"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "10,"
+    },
+    {
+     "wp": "D",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "1500"
+    },
+    {
+     "wp": "D",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "12,"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "13"
+    }
+   ],
+   "ergebnis": {
+    "eingabeart": "abA",
+    "wegpunkte": [
+     {
+      "zeit": 300000,
+      "strecke": 5000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     },
+     {
+      "zeit": 13000,
+      "strecke": 10000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     },
+     {
+      "zeit": 193000,
+      "strecke": 12000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     }
+    ],
+    "zaehlt": 1,
+    "rot": [
+     {
+      "wp": "C",
+      "feld": "zeit",
+      "meldung": "nicht größer als B"
+     }
+    ]
+   }
+  },
+  {
+   "name": "Reiner Zeit-Abschnitt: Strecke leer lassen, sie erbt",
+   "schritte": [
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "500"
+    },
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "5,"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "1200"
+    }
+   ],
+   "ergebnis": {
+    "eingabeart": "abA",
+    "wegpunkte": [
+     {
+      "zeit": 300000,
+      "strecke": 5000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     },
+     {
+      "zeit": 720000,
+      "strecke": 5000,
+      "zeitGetippt": true,
+      "streckeGetippt": false
+     }
+    ],
+    "zaehlt": 2,
+    "rot": []
+   }
+  },
+  {
+   "name": "Geerbte Strecke rueckt mit, wenn sich der Vorgaenger aendert",
+   "schritte": [
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "500"
+    },
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "5,"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "1200"
+    },
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "6,"
+    }
+   ],
+   "ergebnis": {
+    "eingabeart": "abA",
+    "wegpunkte": [
+     {
+      "zeit": 300000,
+      "strecke": 6000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     },
+     {
+      "zeit": 720000,
+      "strecke": 6000,
+      "zeitGetippt": true,
+      "streckeGetippt": false
+     }
+    ],
+    "zaehlt": 2,
+    "rot": []
+   }
+  },
+  {
+   "name": "Reine Zeit-Pruefung ganz ohne Strecke",
+   "schritte": [
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "130"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "300"
+    },
+    {
+     "wp": "D",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "445"
+    }
+   ],
+   "ergebnis": {
+    "eingabeart": "abA",
+    "wegpunkte": [
+     {
+      "zeit": 90000,
+      "strecke": 0,
+      "zeitGetippt": true,
+      "streckeGetippt": false
+     },
+     {
+      "zeit": 180000,
+      "strecke": 0,
+      "zeitGetippt": true,
+      "streckeGetippt": false
+     },
+     {
+      "zeit": 285000,
+      "strecke": 0,
+      "zeitGetippt": true,
+      "streckeGetippt": false
+     }
+    ],
+    "zaehlt": 3,
+    "rot": []
+   }
+  },
+  {
+   "name": "Getippte Strecke gleich der davor ist ungueltig",
+   "schritte": [
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "500"
+    },
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "5,"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "1200"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "5,"
+    }
+   ],
+   "ergebnis": {
+    "eingabeart": "abA",
+    "wegpunkte": [
+     {
+      "zeit": 300000,
+      "strecke": 5000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     },
+     {
+      "zeit": 720000,
+      "strecke": 5000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     }
+    ],
+    "zaehlt": 2,
+    "rot": [
+     {
+      "wp": "C",
+      "feld": "strecke",
+      "meldung": "nicht größer als B"
+     }
+    ]
+   }
+  },
+  {
+   "name": "Getippte Zeit gleich der davor ist ungueltig und beendet die Pruefung",
+   "schritte": [
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "500"
+    },
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "5,"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "1200"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "10,"
+    },
+    {
+     "wp": "D",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "1500"
+    },
+    {
+     "wp": "D",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "12,"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "500"
+    }
+   ],
+   "ergebnis": {
+    "eingabeart": "abA",
+    "wegpunkte": [
+     {
+      "zeit": 300000,
+      "strecke": 5000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     },
+     {
+      "zeit": 300000,
+      "strecke": 10000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     },
+     {
+      "zeit": 480000,
+      "strecke": 12000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     }
+    ],
+    "zaehlt": 1,
+    "rot": [
+     {
+      "wp": "C",
+      "feld": "zeit",
+      "meldung": "nicht größer als B"
+     }
+    ]
+   }
+  },
+  {
+   "name": "ABSCHNITT: getippte Null ist ungueltig",
+   "schritte": [
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "500"
+    },
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "5,"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "700",
+     "eingabeart": "abschnitt"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "0",
+     "eingabeart": "abschnitt"
+    },
+    {
+     "wp": "D",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "0",
+     "eingabeart": "abschnitt"
+    }
+   ],
+   "ergebnis": {
+    "eingabeart": "abschnitt",
+    "wegpunkte": [
+     {
+      "zeit": 300000,
+      "strecke": 5000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     },
+     {
+      "zeit": 720000,
+      "strecke": 5000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     },
+     {
+      "zeit": 720000,
+      "strecke": 5000,
+      "zeitGetippt": true,
+      "streckeGetippt": false
+     }
+    ],
+    "zaehlt": 2,
+    "rot": [
+     {
+      "wp": "C",
+      "feld": "strecke",
+      "meldung": "Strecke wird kleiner"
+     },
+     {
+      "wp": "D",
+      "feld": "zeit",
+      "meldung": "Abschnitt ist null"
+     }
+    ]
+   }
+  },
+  {
+   "name": "B mit Strecke 0 getippt ist ungueltig",
+   "schritte": [
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "500"
+    },
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "0"
+    }
+   ],
+   "ergebnis": {
+    "eingabeart": "abA",
+    "wegpunkte": [
+     {
+      "zeit": 300000,
+      "strecke": 0,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     }
+    ],
+    "zaehlt": 1,
+    "rot": [
+     {
+      "wp": "B",
+      "feld": "strecke",
+      "meldung": "nicht größer als A"
+     }
+    ]
+   }
+  },
+  {
+   "name": "Feld leeren: Zeit faellt auf den Vorgaenger, die folgenden ruecken mit",
+   "schritte": [
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "500"
+    },
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "5,"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "1200"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "10,"
+    },
+    {
+     "wp": "D",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "1500"
+    },
+    {
+     "wp": "D",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "12,"
+    },
+    {
+     "wp": "C",
+     "aktion": "leeren",
+     "feld": "zeit"
+    }
+   ],
+   "ergebnis": {
+    "eingabeart": "abA",
+    "wegpunkte": [
+     {
+      "zeit": 300000,
+      "strecke": 5000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     },
+     {
+      "zeit": 300000,
+      "strecke": 10000,
+      "zeitGetippt": false,
+      "streckeGetippt": true
+     },
+     {
+      "zeit": 480000,
+      "strecke": 12000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     }
+    ],
+    "zaehlt": 1,
+    "rot": [
+     {
+      "wp": "C",
+      "feld": "zeit",
+      "meldung": "nicht größer als B"
+     }
+    ]
+   }
+  },
+  {
+   "name": "Feld leeren: Strecke wird zum reinen Zeit-Abschnitt",
+   "schritte": [
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "500"
+    },
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "5,"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "1200"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "10,"
+    },
+    {
+     "wp": "D",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "1500"
+    },
+    {
+     "wp": "D",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "12,"
+    },
+    {
+     "wp": "C",
+     "aktion": "leeren",
+     "feld": "strecke"
+    }
+   ],
+   "ergebnis": {
+    "eingabeart": "abA",
+    "wegpunkte": [
+     {
+      "zeit": 300000,
+      "strecke": 5000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     },
+     {
+      "zeit": 720000,
+      "strecke": 5000,
+      "zeitGetippt": true,
+      "streckeGetippt": false
+     },
+     {
+      "zeit": 900000,
+      "strecke": 7000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     }
+    ],
+    "zaehlt": 3,
+    "rot": []
+   }
+  },
+  {
+   "name": "Wegpunkt entfernen: die folgenden ruecken auf, kein Wert aendert sich",
+   "schritte": [
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "500"
+    },
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "5,"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "1200"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "10,"
+    },
+    {
+     "wp": "D",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "1500"
+    },
+    {
+     "wp": "D",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "12,"
+    },
+    {
+     "wp": "C",
+     "aktion": "entfernen"
+    }
+   ],
+   "ergebnis": {
+    "eingabeart": "abA",
+    "wegpunkte": [
+     {
+      "zeit": 300000,
+      "strecke": 5000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     },
+     {
+      "zeit": 900000,
+      "strecke": 12000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     }
+    ],
+    "zaehlt": 2,
+    "rot": []
+   }
+  },
+  {
+   "name": "Ersten Wegpunkt entfernen",
+   "schritte": [
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "500"
+    },
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "5,"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "1200"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "10,"
+    },
+    {
+     "wp": "D",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "1500"
+    },
+    {
+     "wp": "D",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "12,"
+    },
+    {
+     "wp": "B",
+     "aktion": "entfernen"
+    }
+   ],
+   "ergebnis": {
+    "eingabeart": "abA",
+    "wegpunkte": [
+     {
+      "zeit": 720000,
+      "strecke": 10000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     },
+     {
+      "zeit": 900000,
+      "strecke": 12000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     }
+    ],
+    "zaehlt": 2,
+    "rot": []
+   }
+  },
+  {
+   "name": "Letzten Wegpunkt entfernen",
+   "schritte": [
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "500"
+    },
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "5,"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "1200"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "10,"
+    },
+    {
+     "wp": "D",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "1500"
+    },
+    {
+     "wp": "D",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "12,"
+    },
+    {
+     "wp": "D",
+     "aktion": "entfernen"
+    }
+   ],
+   "ergebnis": {
+    "eingabeart": "abA",
+    "wegpunkte": [
+     {
+      "zeit": 300000,
+      "strecke": 5000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     },
+     {
+      "zeit": 720000,
+      "strecke": 10000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     }
+    ],
+    "zaehlt": 2,
+    "rot": []
+   }
+  },
+  {
+   "name": "Einzigen Wegpunkt entfernen: die Pruefung ist leer",
+   "schritte": [
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "500"
+    },
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "5,"
+    },
+    {
+     "wp": "B",
+     "aktion": "entfernen"
+    }
+   ],
+   "ergebnis": {
+    "eingabeart": "abA",
+    "wegpunkte": [],
+    "zaehlt": 0,
+    "rot": []
+   }
+  },
+  {
+   "name": "Nach dem Entfernen erbt eine ungetippte Strecke neu",
+   "schritte": [
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "500"
+    },
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "1,"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "700"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "2,"
+    },
+    {
+     "wp": "D",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "900"
+    },
+    {
+     "wp": "C",
+     "aktion": "entfernen"
+    }
+   ],
+   "ergebnis": {
+    "eingabeart": "abA",
+    "wegpunkte": [
+     {
+      "zeit": 300000,
+      "strecke": 1000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     },
+     {
+      "zeit": 540000,
+      "strecke": 1000,
+      "zeitGetippt": true,
+      "streckeGetippt": false
+     }
+    ],
+    "zaehlt": 2,
+    "rot": []
+   }
+  },
+  {
+   "name": "Letzten entfernen, dann neu: beginnt mit den Werten des jetzt letzten",
+   "schritte": [
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "500"
+    },
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "5,"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "1200"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "10,"
+    },
+    {
+     "wp": "D",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "1500"
+    },
+    {
+     "wp": "D",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "12,"
+    },
+    {
+     "wp": "D",
+     "aktion": "entfernen"
+    },
+    {
+     "wp": "D",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "1300"
+    }
+   ],
+   "ergebnis": {
+    "eingabeart": "abA",
+    "wegpunkte": [
+     {
+      "zeit": 300000,
+      "strecke": 5000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     },
+     {
+      "zeit": 720000,
+      "strecke": 10000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     },
+     {
+      "zeit": 780000,
+      "strecke": 10000,
+      "zeitGetippt": true,
+      "streckeGetippt": false
+     }
+    ],
+    "zaehlt": 3,
+    "rot": []
+   }
+  },
+  {
+   "name": "Zeit ueber der Grenze",
+   "geraetFolgt": true,
+   "schritte": [
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "100000"
+    }
+   ],
+   "ergebnis": {
+    "eingabeart": "abA",
+    "wegpunkte": [
+     {
+      "zeit": 60000000,
+      "strecke": 0,
+      "zeitGetippt": true,
+      "streckeGetippt": false
+     }
+    ],
+    "zaehlt": 0,
+    "rot": [
+     {
+      "wp": "B",
+      "feld": "zeit",
+      "meldung": "höchstens 999:59,9"
+     }
+    ]
+   }
+  },
+  {
+   "name": "Strecke ueber der Grenze",
+   "geraetFolgt": true,
+   "schritte": [
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "500"
+    },
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "1000,"
+    }
+   ],
+   "ergebnis": {
+    "eingabeart": "abA",
+    "wegpunkte": [
+     {
+      "zeit": 300000,
+      "strecke": 1000000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     }
+    ],
+    "zaehlt": 1,
+    "rot": [
+     {
+      "wp": "B",
+      "feld": "strecke",
+      "meldung": "höchstens 999,999 km"
+     }
+    ]
+   }
+  },
+  {
+   "name": "Neuer Wegpunkt beginnt mit den Werten des letzten",
+   "schritte": [
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "500"
+    },
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "5,"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "1200"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "10,"
+    },
+    {
+     "wp": "D",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "1500"
+    },
+    {
+     "wp": "D",
+     "aktion": "tippen",
+     "feld": "strecke",
+     "tasten": "12,"
+    },
+    {
+     "wp": "E",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "1800"
+    }
+   ],
+   "ergebnis": {
+    "eingabeart": "abA",
+    "wegpunkte": [
+     {
+      "zeit": 300000,
+      "strecke": 5000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     },
+     {
+      "zeit": 720000,
+      "strecke": 10000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     },
+     {
+      "zeit": 900000,
+      "strecke": 12000,
+      "zeitGetippt": true,
+      "streckeGetippt": true
+     },
+     {
+      "zeit": 1080000,
+      "strecke": 12000,
+      "zeitGetippt": true,
+      "streckeGetippt": false
+     }
+    ],
+    "zaehlt": 4,
+    "rot": []
+   }
+  },
+  {
+   "name": "Zehntel ueber mehrere Wegpunkte",
+   "schritte": [
+    {
+     "wp": "B",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": ":45,5"
+    },
+    {
+     "wp": "C",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "1:30,2"
+    },
+    {
+     "wp": "D",
+     "aktion": "tippen",
+     "feld": "zeit",
+     "tasten": "1:30,3"
+    }
+   ],
+   "ergebnis": {
+    "eingabeart": "abA",
+    "wegpunkte": [
+     {
+      "zeit": 45500,
+      "strecke": 0,
+      "zeitGetippt": true,
+      "streckeGetippt": false
+     },
+     {
+      "zeit": 90200,
+      "strecke": 0,
+      "zeitGetippt": true,
+      "streckeGetippt": false
+     },
+     {
+      "zeit": 90300,
+      "strecke": 0,
+      "zeitGetippt": true,
+      "streckeGetippt": false
+     }
+    ],
+    "zaehlt": 3,
+    "rot": []
+   }
+  }
+ ],
+ "datensatz": [
+  {
+   "name": "Gueltiger Datensatz mit reinem Zeit-Abschnitt",
+   "datensatz": {
+    "format": 1,
+    "name": "Testrallye",
+    "pruefungen": [
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": 300000,
+        "strecke": 5000
+       },
+       {
+        "zeit": 720000,
+        "strecke": null
+       },
+       {
+        "zeit": 900000,
+        "strecke": 12000
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     }
+    ]
+   },
+   "erwartet": {
+    "ergebnis": "angenommen"
+   }
+  },
+  {
+   "name": "Alle acht Pruefungen mit je 25 Wegpunkten",
+   "datensatz": {
+    "format": 1,
+    "name": "Testrallye",
+    "pruefungen": [
+     {
+      "modus": "abschnitt",
+      "wegpunkte": [
+       {
+        "zeit": 60000,
+        "strecke": 1000
+       },
+       {
+        "zeit": 120000,
+        "strecke": 2000
+       },
+       {
+        "zeit": 180000,
+        "strecke": 3000
+       },
+       {
+        "zeit": 240000,
+        "strecke": 4000
+       },
+       {
+        "zeit": 300000,
+        "strecke": 5000
+       },
+       {
+        "zeit": 360000,
+        "strecke": 6000
+       },
+       {
+        "zeit": 420000,
+        "strecke": 7000
+       },
+       {
+        "zeit": 480000,
+        "strecke": 8000
+       },
+       {
+        "zeit": 540000,
+        "strecke": 9000
+       },
+       {
+        "zeit": 600000,
+        "strecke": 10000
+       },
+       {
+        "zeit": 660000,
+        "strecke": 11000
+       },
+       {
+        "zeit": 720000,
+        "strecke": 12000
+       },
+       {
+        "zeit": 780000,
+        "strecke": 13000
+       },
+       {
+        "zeit": 840000,
+        "strecke": 14000
+       },
+       {
+        "zeit": 900000,
+        "strecke": 15000
+       },
+       {
+        "zeit": 960000,
+        "strecke": 16000
+       },
+       {
+        "zeit": 1020000,
+        "strecke": 17000
+       },
+       {
+        "zeit": 1080000,
+        "strecke": 18000
+       },
+       {
+        "zeit": 1140000,
+        "strecke": 19000
+       },
+       {
+        "zeit": 1200000,
+        "strecke": 20000
+       },
+       {
+        "zeit": 1260000,
+        "strecke": 21000
+       },
+       {
+        "zeit": 1320000,
+        "strecke": 22000
+       },
+       {
+        "zeit": 1380000,
+        "strecke": 23000
+       },
+       {
+        "zeit": 1440000,
+        "strecke": 24000
+       },
+       {
+        "zeit": 1500000,
+        "strecke": 25000
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": 60000,
+        "strecke": 1000
+       },
+       {
+        "zeit": 120000,
+        "strecke": 2000
+       },
+       {
+        "zeit": 180000,
+        "strecke": 3000
+       },
+       {
+        "zeit": 240000,
+        "strecke": 4000
+       },
+       {
+        "zeit": 300000,
+        "strecke": 5000
+       },
+       {
+        "zeit": 360000,
+        "strecke": 6000
+       },
+       {
+        "zeit": 420000,
+        "strecke": 7000
+       },
+       {
+        "zeit": 480000,
+        "strecke": 8000
+       },
+       {
+        "zeit": 540000,
+        "strecke": 9000
+       },
+       {
+        "zeit": 600000,
+        "strecke": 10000
+       },
+       {
+        "zeit": 660000,
+        "strecke": 11000
+       },
+       {
+        "zeit": 720000,
+        "strecke": 12000
+       },
+       {
+        "zeit": 780000,
+        "strecke": 13000
+       },
+       {
+        "zeit": 840000,
+        "strecke": 14000
+       },
+       {
+        "zeit": 900000,
+        "strecke": 15000
+       },
+       {
+        "zeit": 960000,
+        "strecke": 16000
+       },
+       {
+        "zeit": 1020000,
+        "strecke": 17000
+       },
+       {
+        "zeit": 1080000,
+        "strecke": 18000
+       },
+       {
+        "zeit": 1140000,
+        "strecke": 19000
+       },
+       {
+        "zeit": 1200000,
+        "strecke": 20000
+       },
+       {
+        "zeit": 1260000,
+        "strecke": 21000
+       },
+       {
+        "zeit": 1320000,
+        "strecke": 22000
+       },
+       {
+        "zeit": 1380000,
+        "strecke": 23000
+       },
+       {
+        "zeit": 1440000,
+        "strecke": 24000
+       },
+       {
+        "zeit": 1500000,
+        "strecke": 25000
+       }
+      ]
+     },
+     {
+      "modus": "abschnitt",
+      "wegpunkte": [
+       {
+        "zeit": 60000,
+        "strecke": 1000
+       },
+       {
+        "zeit": 120000,
+        "strecke": 2000
+       },
+       {
+        "zeit": 180000,
+        "strecke": 3000
+       },
+       {
+        "zeit": 240000,
+        "strecke": 4000
+       },
+       {
+        "zeit": 300000,
+        "strecke": 5000
+       },
+       {
+        "zeit": 360000,
+        "strecke": 6000
+       },
+       {
+        "zeit": 420000,
+        "strecke": 7000
+       },
+       {
+        "zeit": 480000,
+        "strecke": 8000
+       },
+       {
+        "zeit": 540000,
+        "strecke": 9000
+       },
+       {
+        "zeit": 600000,
+        "strecke": 10000
+       },
+       {
+        "zeit": 660000,
+        "strecke": 11000
+       },
+       {
+        "zeit": 720000,
+        "strecke": 12000
+       },
+       {
+        "zeit": 780000,
+        "strecke": 13000
+       },
+       {
+        "zeit": 840000,
+        "strecke": 14000
+       },
+       {
+        "zeit": 900000,
+        "strecke": 15000
+       },
+       {
+        "zeit": 960000,
+        "strecke": 16000
+       },
+       {
+        "zeit": 1020000,
+        "strecke": 17000
+       },
+       {
+        "zeit": 1080000,
+        "strecke": 18000
+       },
+       {
+        "zeit": 1140000,
+        "strecke": 19000
+       },
+       {
+        "zeit": 1200000,
+        "strecke": 20000
+       },
+       {
+        "zeit": 1260000,
+        "strecke": 21000
+       },
+       {
+        "zeit": 1320000,
+        "strecke": 22000
+       },
+       {
+        "zeit": 1380000,
+        "strecke": 23000
+       },
+       {
+        "zeit": 1440000,
+        "strecke": 24000
+       },
+       {
+        "zeit": 1500000,
+        "strecke": 25000
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": 60000,
+        "strecke": 1000
+       },
+       {
+        "zeit": 120000,
+        "strecke": 2000
+       },
+       {
+        "zeit": 180000,
+        "strecke": 3000
+       },
+       {
+        "zeit": 240000,
+        "strecke": 4000
+       },
+       {
+        "zeit": 300000,
+        "strecke": 5000
+       },
+       {
+        "zeit": 360000,
+        "strecke": 6000
+       },
+       {
+        "zeit": 420000,
+        "strecke": 7000
+       },
+       {
+        "zeit": 480000,
+        "strecke": 8000
+       },
+       {
+        "zeit": 540000,
+        "strecke": 9000
+       },
+       {
+        "zeit": 600000,
+        "strecke": 10000
+       },
+       {
+        "zeit": 660000,
+        "strecke": 11000
+       },
+       {
+        "zeit": 720000,
+        "strecke": 12000
+       },
+       {
+        "zeit": 780000,
+        "strecke": 13000
+       },
+       {
+        "zeit": 840000,
+        "strecke": 14000
+       },
+       {
+        "zeit": 900000,
+        "strecke": 15000
+       },
+       {
+        "zeit": 960000,
+        "strecke": 16000
+       },
+       {
+        "zeit": 1020000,
+        "strecke": 17000
+       },
+       {
+        "zeit": 1080000,
+        "strecke": 18000
+       },
+       {
+        "zeit": 1140000,
+        "strecke": 19000
+       },
+       {
+        "zeit": 1200000,
+        "strecke": 20000
+       },
+       {
+        "zeit": 1260000,
+        "strecke": 21000
+       },
+       {
+        "zeit": 1320000,
+        "strecke": 22000
+       },
+       {
+        "zeit": 1380000,
+        "strecke": 23000
+       },
+       {
+        "zeit": 1440000,
+        "strecke": 24000
+       },
+       {
+        "zeit": 1500000,
+        "strecke": 25000
+       }
+      ]
+     },
+     {
+      "modus": "abschnitt",
+      "wegpunkte": [
+       {
+        "zeit": 60000,
+        "strecke": 1000
+       },
+       {
+        "zeit": 120000,
+        "strecke": 2000
+       },
+       {
+        "zeit": 180000,
+        "strecke": 3000
+       },
+       {
+        "zeit": 240000,
+        "strecke": 4000
+       },
+       {
+        "zeit": 300000,
+        "strecke": 5000
+       },
+       {
+        "zeit": 360000,
+        "strecke": 6000
+       },
+       {
+        "zeit": 420000,
+        "strecke": 7000
+       },
+       {
+        "zeit": 480000,
+        "strecke": 8000
+       },
+       {
+        "zeit": 540000,
+        "strecke": 9000
+       },
+       {
+        "zeit": 600000,
+        "strecke": 10000
+       },
+       {
+        "zeit": 660000,
+        "strecke": 11000
+       },
+       {
+        "zeit": 720000,
+        "strecke": 12000
+       },
+       {
+        "zeit": 780000,
+        "strecke": 13000
+       },
+       {
+        "zeit": 840000,
+        "strecke": 14000
+       },
+       {
+        "zeit": 900000,
+        "strecke": 15000
+       },
+       {
+        "zeit": 960000,
+        "strecke": 16000
+       },
+       {
+        "zeit": 1020000,
+        "strecke": 17000
+       },
+       {
+        "zeit": 1080000,
+        "strecke": 18000
+       },
+       {
+        "zeit": 1140000,
+        "strecke": 19000
+       },
+       {
+        "zeit": 1200000,
+        "strecke": 20000
+       },
+       {
+        "zeit": 1260000,
+        "strecke": 21000
+       },
+       {
+        "zeit": 1320000,
+        "strecke": 22000
+       },
+       {
+        "zeit": 1380000,
+        "strecke": 23000
+       },
+       {
+        "zeit": 1440000,
+        "strecke": 24000
+       },
+       {
+        "zeit": 1500000,
+        "strecke": 25000
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": 60000,
+        "strecke": 1000
+       },
+       {
+        "zeit": 120000,
+        "strecke": 2000
+       },
+       {
+        "zeit": 180000,
+        "strecke": 3000
+       },
+       {
+        "zeit": 240000,
+        "strecke": 4000
+       },
+       {
+        "zeit": 300000,
+        "strecke": 5000
+       },
+       {
+        "zeit": 360000,
+        "strecke": 6000
+       },
+       {
+        "zeit": 420000,
+        "strecke": 7000
+       },
+       {
+        "zeit": 480000,
+        "strecke": 8000
+       },
+       {
+        "zeit": 540000,
+        "strecke": 9000
+       },
+       {
+        "zeit": 600000,
+        "strecke": 10000
+       },
+       {
+        "zeit": 660000,
+        "strecke": 11000
+       },
+       {
+        "zeit": 720000,
+        "strecke": 12000
+       },
+       {
+        "zeit": 780000,
+        "strecke": 13000
+       },
+       {
+        "zeit": 840000,
+        "strecke": 14000
+       },
+       {
+        "zeit": 900000,
+        "strecke": 15000
+       },
+       {
+        "zeit": 960000,
+        "strecke": 16000
+       },
+       {
+        "zeit": 1020000,
+        "strecke": 17000
+       },
+       {
+        "zeit": 1080000,
+        "strecke": 18000
+       },
+       {
+        "zeit": 1140000,
+        "strecke": 19000
+       },
+       {
+        "zeit": 1200000,
+        "strecke": 20000
+       },
+       {
+        "zeit": 1260000,
+        "strecke": 21000
+       },
+       {
+        "zeit": 1320000,
+        "strecke": 22000
+       },
+       {
+        "zeit": 1380000,
+        "strecke": 23000
+       },
+       {
+        "zeit": 1440000,
+        "strecke": 24000
+       },
+       {
+        "zeit": 1500000,
+        "strecke": 25000
+       }
+      ]
+     },
+     {
+      "modus": "abschnitt",
+      "wegpunkte": [
+       {
+        "zeit": 60000,
+        "strecke": 1000
+       },
+       {
+        "zeit": 120000,
+        "strecke": 2000
+       },
+       {
+        "zeit": 180000,
+        "strecke": 3000
+       },
+       {
+        "zeit": 240000,
+        "strecke": 4000
+       },
+       {
+        "zeit": 300000,
+        "strecke": 5000
+       },
+       {
+        "zeit": 360000,
+        "strecke": 6000
+       },
+       {
+        "zeit": 420000,
+        "strecke": 7000
+       },
+       {
+        "zeit": 480000,
+        "strecke": 8000
+       },
+       {
+        "zeit": 540000,
+        "strecke": 9000
+       },
+       {
+        "zeit": 600000,
+        "strecke": 10000
+       },
+       {
+        "zeit": 660000,
+        "strecke": 11000
+       },
+       {
+        "zeit": 720000,
+        "strecke": 12000
+       },
+       {
+        "zeit": 780000,
+        "strecke": 13000
+       },
+       {
+        "zeit": 840000,
+        "strecke": 14000
+       },
+       {
+        "zeit": 900000,
+        "strecke": 15000
+       },
+       {
+        "zeit": 960000,
+        "strecke": 16000
+       },
+       {
+        "zeit": 1020000,
+        "strecke": 17000
+       },
+       {
+        "zeit": 1080000,
+        "strecke": 18000
+       },
+       {
+        "zeit": 1140000,
+        "strecke": 19000
+       },
+       {
+        "zeit": 1200000,
+        "strecke": 20000
+       },
+       {
+        "zeit": 1260000,
+        "strecke": 21000
+       },
+       {
+        "zeit": 1320000,
+        "strecke": 22000
+       },
+       {
+        "zeit": 1380000,
+        "strecke": 23000
+       },
+       {
+        "zeit": 1440000,
+        "strecke": 24000
+       },
+       {
+        "zeit": 1500000,
+        "strecke": 25000
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": 60000,
+        "strecke": 1000
+       },
+       {
+        "zeit": 120000,
+        "strecke": 2000
+       },
+       {
+        "zeit": 180000,
+        "strecke": 3000
+       },
+       {
+        "zeit": 240000,
+        "strecke": 4000
+       },
+       {
+        "zeit": 300000,
+        "strecke": 5000
+       },
+       {
+        "zeit": 360000,
+        "strecke": 6000
+       },
+       {
+        "zeit": 420000,
+        "strecke": 7000
+       },
+       {
+        "zeit": 480000,
+        "strecke": 8000
+       },
+       {
+        "zeit": 540000,
+        "strecke": 9000
+       },
+       {
+        "zeit": 600000,
+        "strecke": 10000
+       },
+       {
+        "zeit": 660000,
+        "strecke": 11000
+       },
+       {
+        "zeit": 720000,
+        "strecke": 12000
+       },
+       {
+        "zeit": 780000,
+        "strecke": 13000
+       },
+       {
+        "zeit": 840000,
+        "strecke": 14000
+       },
+       {
+        "zeit": 900000,
+        "strecke": 15000
+       },
+       {
+        "zeit": 960000,
+        "strecke": 16000
+       },
+       {
+        "zeit": 1020000,
+        "strecke": 17000
+       },
+       {
+        "zeit": 1080000,
+        "strecke": 18000
+       },
+       {
+        "zeit": 1140000,
+        "strecke": 19000
+       },
+       {
+        "zeit": 1200000,
+        "strecke": 20000
+       },
+       {
+        "zeit": 1260000,
+        "strecke": 21000
+       },
+       {
+        "zeit": 1320000,
+        "strecke": 22000
+       },
+       {
+        "zeit": 1380000,
+        "strecke": 23000
+       },
+       {
+        "zeit": 1440000,
+        "strecke": 24000
+       },
+       {
+        "zeit": 1500000,
+        "strecke": 25000
+       }
+      ]
+     }
+    ]
+   },
+   "erwartet": {
+    "ergebnis": "angenommen"
+   }
+  },
+  {
+   "name": "Reine Zeit-Pruefung ohne jede Strecke",
+   "datensatz": {
+    "format": 1,
+    "name": "Testrallye",
+    "pruefungen": [
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": 90000,
+        "strecke": null
+       },
+       {
+        "zeit": 180000,
+        "strecke": null
+       },
+       {
+        "zeit": 285000,
+        "strecke": null
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     }
+    ]
+   },
+   "erwartet": {
+    "ergebnis": "angenommen"
+   }
+  },
+  {
+   "name": "Eingabeart ABSCHNITT wird mitgegeben",
+   "datensatz": {
+    "format": 1,
+    "name": "Testrallye",
+    "pruefungen": [
+     {
+      "modus": "abschnitt",
+      "wegpunkte": [
+       {
+        "zeit": 300000,
+        "strecke": 5000
+       },
+       {
+        "zeit": 720000,
+        "strecke": null
+       },
+       {
+        "zeit": 900000,
+        "strecke": 12000
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     }
+    ]
+   },
+   "erwartet": {
+    "ergebnis": "angenommen"
+   }
+  },
+  {
+   "name": "Zehntelsekunden",
+   "datensatz": {
+    "format": 1,
+    "name": "Testrallye",
+    "pruefungen": [
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": 45500,
+        "strecke": null
+       },
+       {
+        "zeit": 90200,
+        "strecke": null
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     }
+    ]
+   },
+   "erwartet": {
+    "ergebnis": "angenommen"
+   }
+  },
+  {
+   "name": "Unbekannte Felder werden ueberlesen",
+   "datensatz": {
+    "format": 1,
+    "name": "Testrallye",
+    "pruefungen": [
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": 300000,
+        "strecke": 5000
+       },
+       {
+        "zeit": 720000,
+        "strecke": null
+       },
+       {
+        "zeit": 900000,
+        "strecke": 12000
+       }
+      ],
+      "farbe": "rot"
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     }
+    ],
+    "geaendert": "2026-12-17T18:30:00Z",
+    "neu": [
+     1,
+     2
+    ]
+   },
+   "erwartet": {
+    "ergebnis": "angenommen"
+   }
+  },
+  {
+   "name": "Umlaute im Namen",
+   "datensatz": {
+    "format": 1,
+    "name": "Ötztal-Rallye Tag 1",
+    "pruefungen": [
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": 300000,
+        "strecke": 5000
+       },
+       {
+        "zeit": 720000,
+        "strecke": null
+       },
+       {
+        "zeit": 900000,
+        "strecke": 12000
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     }
+    ]
+   },
+   "erwartet": {
+    "ergebnis": "angenommen"
+   }
+  },
+  {
+   "name": "Name mit genau 24 Zeichen",
+   "datensatz": {
+    "format": 1,
+    "name": "AAAAAAAAAAAAAAAAAAAAAAAA",
+    "pruefungen": [
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": 300000,
+        "strecke": 5000
+       },
+       {
+        "zeit": 720000,
+        "strecke": null
+       },
+       {
+        "zeit": 900000,
+        "strecke": 12000
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     }
+    ]
+   },
+   "erwartet": {
+    "ergebnis": "angenommen"
+   }
+  },
+  {
+   "name": "Nur Pruefung 8 belegt",
+   "datensatz": {
+    "format": 1,
+    "name": "Testrallye",
+    "pruefungen": [
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": 300000,
+        "strecke": 5000
+       },
+       {
+        "zeit": 720000,
+        "strecke": null
+       },
+       {
+        "zeit": 900000,
+        "strecke": 12000
+       }
+      ]
+     }
+    ]
+   },
+   "erwartet": {
+    "ergebnis": "angenommen"
+   }
+  },
+  {
+   "name": "Format 2 kennt ORA nicht",
+   "datensatz": {
+    "format": 2,
+    "name": "Testrallye",
+    "pruefungen": [
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": 300000,
+        "strecke": 5000
+       },
+       {
+        "zeit": 720000,
+        "strecke": null
+       },
+       {
+        "zeit": 900000,
+        "strecke": 12000
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     }
+    ]
+   },
+   "erwartet": {
+    "ergebnis": "abgelehnt",
+    "code": "FORMAT_UNBEKANNT",
+    "meldung": "Diese App ist neuer als ORA. ORA muss aktualisiert werden."
+   }
+  },
+  {
+   "name": "Kein JSON",
+   "roh": "das ist kein JSON",
+   "erwartet": {
+    "ergebnis": "abgelehnt",
+    "code": "AUFBAU",
+    "meldung": "Die Daten sind beschädigt. Bitte noch einmal senden."
+   }
+  },
+  {
+   "name": "Nur sieben Pruefungen",
+   "datensatz": {
+    "format": 1,
+    "name": "Testrallye",
+    "pruefungen": [
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": 300000,
+        "strecke": 5000
+       },
+       {
+        "zeit": 720000,
+        "strecke": null
+       },
+       {
+        "zeit": 900000,
+        "strecke": 12000
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     }
+    ]
+   },
+   "erwartet": {
+    "ergebnis": "abgelehnt",
+    "code": "AUFBAU",
+    "meldung": "Die Daten sind beschädigt. Bitte noch einmal senden."
+   }
+  },
+  {
+   "name": "Unbekannte Eingabeart",
+   "datensatz": {
+    "format": 1,
+    "name": "Testrallye",
+    "pruefungen": [
+     {
+      "modus": "km",
+      "wegpunkte": [
+       {
+        "zeit": 300000,
+        "strecke": 5000
+       },
+       {
+        "zeit": 720000,
+        "strecke": null
+       },
+       {
+        "zeit": 900000,
+        "strecke": 12000
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     }
+    ]
+   },
+   "erwartet": {
+    "ergebnis": "abgelehnt",
+    "code": "AUFBAU",
+    "meldung": "Die Daten sind beschädigt. Bitte noch einmal senden."
+   }
+  },
+  {
+   "name": "Wegpunkt ohne Strecke-Feld",
+   "datensatz": {
+    "format": 1,
+    "name": "Testrallye",
+    "pruefungen": [
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": 300000
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     }
+    ]
+   },
+   "erwartet": {
+    "ergebnis": "abgelehnt",
+    "code": "AUFBAU",
+    "meldung": "Die Daten sind beschädigt. Bitte noch einmal senden."
+   }
+  },
+  {
+   "name": "Zeit als Text",
+   "datensatz": {
+    "format": 1,
+    "name": "Testrallye",
+    "pruefungen": [
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": "5:00",
+        "strecke": null
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     }
+    ]
+   },
+   "erwartet": {
+    "ergebnis": "abgelehnt",
+    "code": "AUFBAU",
+    "meldung": "Die Daten sind beschädigt. Bitte noch einmal senden."
+   }
+  },
+  {
+   "name": "Name fehlt",
+   "datensatz": {
+    "format": 1,
+    "pruefungen": [
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": 300000,
+        "strecke": 5000
+       },
+       {
+        "zeit": 720000,
+        "strecke": null
+       },
+       {
+        "zeit": 900000,
+        "strecke": 12000
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     }
+    ]
+   },
+   "erwartet": {
+    "ergebnis": "abgelehnt",
+    "code": "AUFBAU",
+    "meldung": "Die Daten sind beschädigt. Bitte noch einmal senden."
+   }
+  },
+  {
+   "name": "Leerer Name",
+   "datensatz": {
+    "format": 1,
+    "name": "",
+    "pruefungen": [
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": 300000,
+        "strecke": 5000
+       },
+       {
+        "zeit": 720000,
+        "strecke": null
+       },
+       {
+        "zeit": 900000,
+        "strecke": 12000
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     }
+    ]
+   },
+   "erwartet": {
+    "ergebnis": "abgelehnt",
+    "code": "NAME",
+    "meldung": "Der Name ist leer, zu lang oder enthält Zeichen, die ORA nicht darstellen kann."
+   }
+  },
+  {
+   "name": "Name mit 25 Zeichen",
+   "datensatz": {
+    "format": 1,
+    "name": "AAAAAAAAAAAAAAAAAAAAAAAAA",
+    "pruefungen": [
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": 300000,
+        "strecke": 5000
+       },
+       {
+        "zeit": 720000,
+        "strecke": null
+       },
+       {
+        "zeit": 900000,
+        "strecke": 12000
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     }
+    ]
+   },
+   "erwartet": {
+    "ergebnis": "abgelehnt",
+    "code": "NAME",
+    "meldung": "Der Name ist leer, zu lang oder enthält Zeichen, die ORA nicht darstellen kann."
+   }
+  },
+  {
+   "name": "Name mit Leerzeichen am Ende",
+   "datensatz": {
+    "format": 1,
+    "name": "Rallye ",
+    "pruefungen": [
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": 300000,
+        "strecke": 5000
+       },
+       {
+        "zeit": 720000,
+        "strecke": null
+       },
+       {
+        "zeit": 900000,
+        "strecke": 12000
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     }
+    ]
+   },
+   "erwartet": {
+    "ergebnis": "abgelehnt",
+    "code": "NAME",
+    "meldung": "Der Name ist leer, zu lang oder enthält Zeichen, die ORA nicht darstellen kann."
+   }
+  },
+  {
+   "name": "Emoji im Namen",
+   "datensatz": {
+    "format": 1,
+    "name": "Rallye 🚗",
+    "pruefungen": [
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": 300000,
+        "strecke": 5000
+       },
+       {
+        "zeit": 720000,
+        "strecke": null
+       },
+       {
+        "zeit": 900000,
+        "strecke": 12000
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     }
+    ]
+   },
+   "erwartet": {
+    "ergebnis": "abgelehnt",
+    "code": "NAME",
+    "meldung": "Der Name ist leer, zu lang oder enthält Zeichen, die ORA nicht darstellen kann."
+   }
+  },
+  {
+   "name": "Kein einziger Wegpunkt",
+   "datensatz": {
+    "format": 1,
+    "name": "Testrallye",
+    "pruefungen": [
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     }
+    ]
+   },
+   "erwartet": {
+    "ergebnis": "abgelehnt",
+    "code": "LEER",
+    "meldung": "Das Roadbook ist leer."
+   }
+  },
+  {
+   "name": "26 Wegpunkte",
+   "datensatz": {
+    "format": 1,
+    "name": "Testrallye",
+    "pruefungen": [
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": 60000,
+        "strecke": null
+       },
+       {
+        "zeit": 120000,
+        "strecke": null
+       },
+       {
+        "zeit": 180000,
+        "strecke": null
+       },
+       {
+        "zeit": 240000,
+        "strecke": null
+       },
+       {
+        "zeit": 300000,
+        "strecke": null
+       },
+       {
+        "zeit": 360000,
+        "strecke": null
+       },
+       {
+        "zeit": 420000,
+        "strecke": null
+       },
+       {
+        "zeit": 480000,
+        "strecke": null
+       },
+       {
+        "zeit": 540000,
+        "strecke": null
+       },
+       {
+        "zeit": 600000,
+        "strecke": null
+       },
+       {
+        "zeit": 660000,
+        "strecke": null
+       },
+       {
+        "zeit": 720000,
+        "strecke": null
+       },
+       {
+        "zeit": 780000,
+        "strecke": null
+       },
+       {
+        "zeit": 840000,
+        "strecke": null
+       },
+       {
+        "zeit": 900000,
+        "strecke": null
+       },
+       {
+        "zeit": 960000,
+        "strecke": null
+       },
+       {
+        "zeit": 1020000,
+        "strecke": null
+       },
+       {
+        "zeit": 1080000,
+        "strecke": null
+       },
+       {
+        "zeit": 1140000,
+        "strecke": null
+       },
+       {
+        "zeit": 1200000,
+        "strecke": null
+       },
+       {
+        "zeit": 1260000,
+        "strecke": null
+       },
+       {
+        "zeit": 1320000,
+        "strecke": null
+       },
+       {
+        "zeit": 1380000,
+        "strecke": null
+       },
+       {
+        "zeit": 1440000,
+        "strecke": null
+       },
+       {
+        "zeit": 1500000,
+        "strecke": null
+       },
+       {
+        "zeit": 1560000,
+        "strecke": null
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     }
+    ]
+   },
+   "erwartet": {
+    "ergebnis": "abgelehnt",
+    "code": "ZU_VIELE_WEGPUNKTE",
+    "meldung": "Prüfung 1: mehr als 25 Wegpunkte.",
+    "pruefung": 1
+   }
+  },
+  {
+   "name": "Zeit auf die Hundertstel",
+   "datensatz": {
+    "format": 1,
+    "name": "Testrallye",
+    "pruefungen": [
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": 300050,
+        "strecke": null
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     }
+    ]
+   },
+   "erwartet": {
+    "ergebnis": "abgelehnt",
+    "code": "ZEIT_RASTER",
+    "meldung": "Prüfung 1, Wegpunkt B: Zeit genauer als eine Zehntelsekunde.",
+    "pruefung": 1,
+    "wegpunkt": "B"
+   }
+  },
+  {
+   "name": "Negative Zeit",
+   "datensatz": {
+    "format": 1,
+    "name": "Testrallye",
+    "pruefungen": [
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": -100,
+        "strecke": null
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     }
+    ]
+   },
+   "erwartet": {
+    "ergebnis": "abgelehnt",
+    "code": "ZEIT_RASTER",
+    "meldung": "Prüfung 1, Wegpunkt B: Zeit genauer als eine Zehntelsekunde.",
+    "pruefung": 1,
+    "wegpunkt": "B"
+   }
+  },
+  {
+   "name": "Zeit genau an der Grenze 999:59,9",
+   "datensatz": {
+    "format": 1,
+    "name": "Testrallye",
+    "pruefungen": [
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": 59999900,
+        "strecke": null
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     }
+    ]
+   },
+   "erwartet": {
+    "ergebnis": "angenommen"
+   }
+  },
+  {
+   "name": "Zeit ueber der Grenze",
+   "datensatz": {
+    "format": 1,
+    "name": "Testrallye",
+    "pruefungen": [
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": 60000000,
+        "strecke": null
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     }
+    ]
+   },
+   "erwartet": {
+    "ergebnis": "abgelehnt",
+    "code": "ZEIT_ZU_GROSS",
+    "meldung": "Prüfung 1, Wegpunkt B: Zeit über 999:59,9.",
+    "pruefung": 1,
+    "wegpunkt": "B"
+   }
+  },
+  {
+   "name": "Zeit von B ist 0",
+   "datensatz": {
+    "format": 1,
+    "name": "Testrallye",
+    "pruefungen": [
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": 0,
+        "strecke": null
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     }
+    ]
+   },
+   "erwartet": {
+    "ergebnis": "abgelehnt",
+    "code": "ZEIT_NICHT_GROESSER",
+    "meldung": "Prüfung 1, Wegpunkt B: Zeit nicht größer als A.",
+    "pruefung": 1,
+    "wegpunkt": "B"
+   }
+  },
+  {
+   "name": "Zeit gleich der davor",
+   "datensatz": {
+    "format": 1,
+    "name": "Testrallye",
+    "pruefungen": [
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": 300000,
+        "strecke": null
+       },
+       {
+        "zeit": 300000,
+        "strecke": null
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     }
+    ]
+   },
+   "erwartet": {
+    "ergebnis": "abgelehnt",
+    "code": "ZEIT_NICHT_GROESSER",
+    "meldung": "Prüfung 1, Wegpunkt C: Zeit nicht größer als B.",
+    "pruefung": 1,
+    "wegpunkt": "C"
+   }
+  },
+  {
+   "name": "Zeit kleiner als die davor, in Pruefung 3",
+   "datensatz": {
+    "format": 1,
+    "name": "Testrallye",
+    "pruefungen": [
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": 300000,
+        "strecke": 5000
+       },
+       {
+        "zeit": 720000,
+        "strecke": null
+       },
+       {
+        "zeit": 900000,
+        "strecke": 12000
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": 300000,
+        "strecke": 5000
+       },
+       {
+        "zeit": 720000,
+        "strecke": null
+       },
+       {
+        "zeit": 900000,
+        "strecke": 12000
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": 300000,
+        "strecke": null
+       },
+       {
+        "zeit": 720000,
+        "strecke": null
+       },
+       {
+        "zeit": 600000,
+        "strecke": null
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     }
+    ]
+   },
+   "erwartet": {
+    "ergebnis": "abgelehnt",
+    "code": "ZEIT_NICHT_GROESSER",
+    "meldung": "Prüfung 3, Wegpunkt D: Zeit nicht größer als C.",
+    "pruefung": 3,
+    "wegpunkt": "D"
+   }
+  },
+  {
+   "name": "Strecke mit Bruchteil eines Meters",
+   "datensatz": {
+    "format": 1,
+    "name": "Testrallye",
+    "pruefungen": [
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": 300000,
+        "strecke": 1234.5
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     }
+    ]
+   },
+   "erwartet": {
+    "ergebnis": "abgelehnt",
+    "code": "STRECKE_RASTER",
+    "meldung": "Prüfung 1, Wegpunkt B: Strecke genauer als ein Meter.",
+    "pruefung": 1,
+    "wegpunkt": "B"
+   }
+  },
+  {
+   "name": "Strecke genau an der Grenze 999,999 km",
+   "datensatz": {
+    "format": 1,
+    "name": "Testrallye",
+    "pruefungen": [
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": 300000,
+        "strecke": 999999
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     }
+    ]
+   },
+   "erwartet": {
+    "ergebnis": "angenommen"
+   }
+  },
+  {
+   "name": "Strecke ueber der Grenze",
+   "datensatz": {
+    "format": 1,
+    "name": "Testrallye",
+    "pruefungen": [
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": 300000,
+        "strecke": 1000000
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     }
+    ]
+   },
+   "erwartet": {
+    "ergebnis": "abgelehnt",
+    "code": "STRECKE_ZU_GROSS",
+    "meldung": "Prüfung 1, Wegpunkt B: Strecke über 999,999 km.",
+    "pruefung": 1,
+    "wegpunkt": "B"
+   }
+  },
+  {
+   "name": "Strecke 0 bei B",
+   "datensatz": {
+    "format": 1,
+    "name": "Testrallye",
+    "pruefungen": [
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": 300000,
+        "strecke": 0
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     }
+    ]
+   },
+   "erwartet": {
+    "ergebnis": "abgelehnt",
+    "code": "STRECKE_NICHT_GROESSER",
+    "meldung": "Prüfung 1, Wegpunkt B: Strecke nicht größer als A.",
+    "pruefung": 1,
+    "wegpunkt": "B"
+   }
+  },
+  {
+   "name": "Strecke gleich der davor",
+   "datensatz": {
+    "format": 1,
+    "name": "Testrallye",
+    "pruefungen": [
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": 300000,
+        "strecke": 5000
+       },
+       {
+        "zeit": 720000,
+        "strecke": 5000
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     }
+    ]
+   },
+   "erwartet": {
+    "ergebnis": "abgelehnt",
+    "code": "STRECKE_NICHT_GROESSER",
+    "meldung": "Prüfung 1, Wegpunkt C: Strecke nicht größer als B.",
+    "pruefung": 1,
+    "wegpunkt": "C"
+   }
+  },
+  {
+   "name": "Strecke gleich der geerbten",
+   "datensatz": {
+    "format": 1,
+    "name": "Testrallye",
+    "pruefungen": [
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": 300000,
+        "strecke": 5000
+       },
+       {
+        "zeit": 720000,
+        "strecke": null
+       },
+       {
+        "zeit": 900000,
+        "strecke": 5000
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     }
+    ]
+   },
+   "erwartet": {
+    "ergebnis": "abgelehnt",
+    "code": "STRECKE_NICHT_GROESSER",
+    "meldung": "Prüfung 1, Wegpunkt D: Strecke nicht größer als C.",
+    "pruefung": 1,
+    "wegpunkt": "D"
+   }
+  },
+  {
+   "name": "Strecke ueber der geerbten",
+   "datensatz": {
+    "format": 1,
+    "name": "Testrallye",
+    "pruefungen": [
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": 300000,
+        "strecke": 5000
+       },
+       {
+        "zeit": 720000,
+        "strecke": null
+       },
+       {
+        "zeit": 900000,
+        "strecke": 5001
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     }
+    ]
+   },
+   "erwartet": {
+    "ergebnis": "angenommen"
+   }
+  },
+  {
+   "name": "Zeit wird vor der Strecke geprueft",
+   "datensatz": {
+    "format": 1,
+    "name": "Testrallye",
+    "pruefungen": [
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": 300000,
+        "strecke": 5000
+       },
+       {
+        "zeit": 300000,
+        "strecke": 4000
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     }
+    ]
+   },
+   "erwartet": {
+    "ergebnis": "abgelehnt",
+    "code": "ZEIT_NICHT_GROESSER",
+    "meldung": "Prüfung 1, Wegpunkt C: Zeit nicht größer als B.",
+    "pruefung": 1,
+    "wegpunkt": "C"
+   }
+  },
+  {
+   "name": "Der erste Fehler gewinnt: Pruefung 2 vor Pruefung 5",
+   "datensatz": {
+    "format": 1,
+    "name": "Testrallye",
+    "pruefungen": [
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": 300000,
+        "strecke": 5000
+       },
+       {
+        "zeit": 720000,
+        "strecke": null
+       },
+       {
+        "zeit": 900000,
+        "strecke": 12000
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": 0,
+        "strecke": null
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": 300000,
+        "strecke": 5000
+       },
+       {
+        "zeit": 720000,
+        "strecke": null
+       },
+       {
+        "zeit": 900000,
+        "strecke": 12000
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": 300000,
+        "strecke": 5000
+       },
+       {
+        "zeit": 720000,
+        "strecke": null
+       },
+       {
+        "zeit": 900000,
+        "strecke": 12000
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": [
+       {
+        "zeit": 300000,
+        "strecke": 0
+       }
+      ]
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     },
+     {
+      "modus": "abA",
+      "wegpunkte": []
+     }
+    ]
+   },
+   "erwartet": {
+    "ergebnis": "abgelehnt",
+    "code": "ZEIT_NICHT_GROESSER",
+    "meldung": "Prüfung 2, Wegpunkt B: Zeit nicht größer als A.",
+    "pruefung": 2,
+    "wegpunkt": "B"
+   }
+  }
+ ]
+}

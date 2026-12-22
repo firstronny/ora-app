@@ -1,0 +1,108 @@
+/* ORA-App. Farben nach schirmprobe/STILREGELN.md 7: Blau ist die
+   Haupthandlung, Amber die Pruefung und Gerechnetes, Weiss Werte, Grau
+   Nebenangaben, Rot nur, was nicht gelten kann. Schrift: die des Handys,
+   nichts nachzuladen. */
+:root {
+  color-scheme: dark;
+  --grund: #000; --flaeche: #0d1216; --fuell: #071722; --blatt: #151b20;
+  --linie: #2a2f36; --rahmen: #4a525c;
+  --text: #fff; --grau: #a3a9b0; --aus: #7a838d;
+  --blau: #4db8ff; --aufblau: #00121f; --amber: #ffb000; --rot: #ff6b6b;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", Menlo, Consolas, "Roboto Mono", monospace;
+}
+* { box-sizing: border-box; min-width: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--grund); color: var(--text); font: 17px/1.45 var(--sans); overscroll-behavior-y: none; }
+h1, h2, p, ul, ol, dl, dd { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h1 { font-size: 28px; line-height: 1.2; font-weight: 600; overflow-wrap: anywhere; }
+h2 { font-size: 19px; line-height: 1.25; font-weight: 600; overflow-wrap: anywhere; }
+p, small { color: var(--grau); }
+small { font-size: 15px; font-weight: 400; }
+button, input { font: inherit; color: inherit; margin: 0; }
+button { background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 3px solid var(--blau); outline-offset: 2px; }
+
+main { display: flex; flex-direction: column; gap: 16px; max-width: 520px; min-height: 100dvh; margin: 0 auto;
+  padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+main.dicht { gap: 12px; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
+footer { display: flex; flex-direction: column; gap: 12px; margin-top: auto; padding-top: 8px; }
+ul { display: flex; flex-direction: column; gap: 8px; }
+
+.rot { color: var(--rot); } .amber { color: var(--amber); } .grau { color: var(--grau); }
+.zahl { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: pre; }
+.marke { font-family: var(--mono); font-weight: 600; color: var(--amber); }
+.marke.gross { font-size: 28px; }
+svg { flex: none; } .pfeil { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.punkte { width: 22px; height: 22px; fill: currentColor; }
+
+.taste { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; padding: 8px 16px; border: 1px solid var(--blau); border-radius: 12px; background: var(--blau); color: var(--aufblau); font-size: 19px; font-weight: 600; }
+.taste.rahmen { background: none; color: var(--text); border-color: var(--rahmen); }
+.taste.rahmen.blau { color: var(--blau); border-color: var(--blau); }
+.taste.rahmen.amber { color: var(--amber); border-color: var(--amber); }
+.taste.rahmen.leise { color: var(--grau); }
+.taste.klein { min-height: 48px; padding: 8px 20px; }
+.taste:disabled, .taste.rahmen:disabled { background: none; color: var(--aus); border-color: var(--linie); }
+.taste:active:not(:disabled), .zeile:active, .haupt:active, .punkt:active:not(:disabled) { filter: brightness(1.35); }
+.zurueck { display: flex; align-items: center; gap: 6px; min-height: 48px; padding-right: 16px; font-weight: 500; }
+.eck { display: flex; align-items: center; justify-content: center; flex: none; width: 48px; height: 48px; border: 1px solid var(--rahmen); border-radius: 10px; font-size: 22px; font-weight: 600; }
+
+.karte { display: flex; align-items: center; gap: 12px; padding-right: 12px; border: 1px solid var(--rahmen); border-radius: 12px; background: var(--flaeche); }
+.karte .haupt { display: flex; flex-direction: column; flex: 1; padding: 14px 0 14px 16px; text-align: left; }
+.karte b { font-size: 19px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+ul:has(> .karte) { gap: 12px; }
+
+.zeile { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 58px; padding: 5px 14px; border: 1px solid var(--rahmen); border-radius: 12px; background: var(--flaeche); text-align: left; }
+.zeile .pfeil { color: var(--grau); }
+.zeile .marke { width: 34px; font-size: 22px; }
+.zeile .mitte { display: flex; flex-direction: column; flex: 1; font-weight: 500; line-height: 1.35; }
+.zeile.leer { border-color: var(--linie); } .zeile.leer .marke { color: var(--aus); } .zeile.leer .mitte { color: var(--grau); font-weight: 400; }
+.zeile.wp { min-height: 66px; gap: 12px; } .zeile.wp .marke { width: 24px; font-size: 24px; }
+.zeile .zeit { font: 500 22px var(--mono); }
+.zeile.falsch { border: 2px solid var(--rot); padding: 4px 13px; }
+.rechts { display: flex; flex-direction: column; align-items: flex-end; }
+.zeile .rechts { font-size: 15px; line-height: 1.4; }
+.zeile .satz { font-family: var(--sans); line-height: 1.2; white-space: normal; text-align: right; }
+.zeile .zeit { flex: 1 0 auto; }
+.summe { display: flex; justify-content: space-between; gap: 8px; }
+.summe dt { font-size: 14px; color: var(--grau); } .summe dd { font: 500 18px var(--mono); white-space: nowrap; }
+.grund { font-size: 16px; text-align: center; }
+.leiste { position: sticky; bottom: max(20px, env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: auto; padding: 8px 8px 8px 16px; border: 1px solid var(--rahmen); border-radius: 12px; background: #1d242a; }
+.leiste .taste { min-height: 48px; font-size: 17px; }
+
+/* Wegpunkt: Die Zifferntasten nehmen, was an Hoehe uebrig ist. So passt der
+   Schirm auch auf ein kleines Handy, ohne zu rollen. */
+main.eingabe { height: 100dvh; min-height: 0; gap: clamp(6px, 1.6dvh, 14px); }
+.haelften { display: flex; gap: 4px; padding: 3px; border: 1px solid var(--rahmen); border-radius: 12px; }
+.haelften button { flex: 1; min-height: 44px; border-radius: 9px; font-weight: 600; color: var(--grau); }
+.haelften button[aria-pressed=true] { background: var(--rahmen); color: var(--text); }
+.feld { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: 0 1 82px; min-height: 62px; padding: 0 14px; border: 1px solid var(--rahmen); border-radius: 12px; background: var(--flaeche); text-align: left; }
+.feld .titel { font-weight: 600; line-height: 1.2; color: var(--grau); }
+.feld .wert { font: 600 clamp(24px, 8.2vw, 32px)/1.1 var(--mono); white-space: nowrap; }
+.feld .unter { font-size: 15px; line-height: 1.3; color: var(--grau); }
+.feld.aktiv { padding: 0 12px; border: 3px solid var(--blau); background: var(--fuell); } .feld.aktiv .titel { color: var(--blau); }
+.feld.geerbt .wert { color: var(--grau); }
+.feld.falsch { border-color: var(--rot); } .feld.falsch .wert, .feld.falsch .unter { color: var(--rot); }
+.schnitt { white-space: nowrap; display: flex; justify-content: space-between; align-items: baseline; padding: 0 14px; } .schnitt .zahl { font-size: 22px; font-weight: 600; line-height: 1.2; }
+.ziffern { display: grid; grid-template: repeat(4, minmax(0, 1fr)) / repeat(3, 1fr); gap: 8px; flex: 1 1 0; min-height: 184px; max-height: 312px; }
+.ziffern button { border: 1px solid var(--rahmen); border-radius: 12px; background: var(--flaeche); font: 500 28px var(--mono); touch-action: none; }
+.ziffern button:active { background: var(--rahmen); } .ziffern .sonder { color: var(--grau); } .ziffern .stumm { color: var(--rahmen); }
+nav { margin-top: auto; display: grid; grid-template-columns: 84px 1fr 84px; gap: 8px; } nav .taste { min-height: 50px; font-size: 18px; }
+
+.name { display: flex; flex-direction: column; gap: 10px; } .name label { color: var(--grau); } .name .stand { font-size: 15px; } .name .stand.rot { color: var(--rot); } .name .taste { margin-top: 10px; }
+.name input { width: 100%; height: 56px; padding: 0 14px; border: 3px solid var(--blau); border-radius: 12px; background: var(--fuell); font-size: 20px; outline: 0; }
+
+dialog.blatt { width: 100%; max-width: 520px; max-height: 92dvh; margin: auto auto 0; padding: 24px 16px max(24px, env(safe-area-inset-bottom)); border: 0; border-top: 1px solid var(--rahmen); border-radius: 20px 20px 0 0; background: var(--blatt); color: var(--text); overflow-y: auto; }
+dialog.blatt::backdrop { background: rgb(0 0 0 / .65); }
+dialog.blatt > * + * { margin-top: 14px; } dialog.blatt .taste, .punkt { width: 100%; } dialog h2 { font-size: 23px; }
+.punkt { display: flex; flex-direction: column; justify-content: center; min-height: 60px; padding: 8px 14px; border: 1px solid var(--rahmen); border-radius: 12px; font-size: 19px; font-weight: 500; text-align: left; }
+.punkt:disabled { color: var(--aus); border-color: var(--linie); }
+
+.kasten { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1px solid var(--amber); border-radius: 12px; } .kasten h2 { color: var(--amber); }
+.hilfe { gap: 28px; } .hilfe ol { display: flex; flex-direction: column; gap: 28px; } .hilfe li { display: flex; align-items: center; gap: 14px; } .hilfe li div { display: flex; flex-direction: column; gap: 4px; } .hilfe li p { font-size: 16px; line-height: 1.4; }
+.zeichnung { width: 33%; max-width: 128px; }
+.schreibweisen dl { margin-top: 8px; } .schreibweisen dl div { display: flex; gap: 12px; padding: 7px 0; border-top: 1px solid var(--linie); } .schreibweisen dt { width: 6em; font-family: var(--mono); }
+.schreibweisen dd { color: var(--grau); }
