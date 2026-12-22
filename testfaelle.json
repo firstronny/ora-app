@@ -3,10 +3,9 @@
   "Testfaelle zu REGELWERK.md. Die Firmware gibt vor, was die App hoechstens darf: Neues erst als Regel im Regelwerk und hier, dann in der Firmware, zuletzt in der App.",
   "eingabe: 'tasten' sind die Tastendruecke in Reihenfolge. Jedes ':' und ',' steht fuer EINEN Druck auf die Trennertaste - welches Zeichen sie setzt, bestimmt REGELWERK 3. Tasten, die nichts annehmen, bleiben stumm. 'ergebnis' ist Millisekunden (zeit) bzw. Meter (strecke).",
   "bearbeiten: Jede Folge beginnt mit einer leeren Pruefung in Eingabeart abA. Jeder Schritt oeffnet den Wegpunkt 'wp' mit leerer Eingabe, setzt ggf. 'eingabeart', waehlt 'feld' und fuehrt 'aktion' aus (tippen / leeren / entfernen). 'ergebnis.wegpunkte' listet B bis zum letzten Wegpunkt mit einem getippten Feld; die Strecke steht dort als Zahl, auch wenn sie geerbt ist. 'zaehlt' nach REGELWERK 6.3, 'rot' nach 6.4.",
-  "datensatz: 'datensatz' ist das JSON aus REGELWERK 7.1, 'roh' ein Text, der kein gueltiges JSON ist. 'erwartet' nach 7.2.",
-  "geraetFolgt: true heisst, die Regel ist entschieden, das Geraet kennt sie beim Tippen aber noch nicht ([Geraet folgt] im REGELWERK)."
+  "datensatz: 'datensatz' ist das JSON aus REGELWERK 7.1, 'roh' ein Text, der kein gueltiges JSON ist. 'erwartet' nach 7.2."
  ],
- "regelwerk": "REGELWERK.md, Stand 2026-12-22, Firmware V26.12.9",
+ "regelwerk": "REGELWERK.md, Stand 2026-12-22, Firmware V26.12.12",
  "eingabe": [
   {
    "feld": "zeit",
@@ -149,8 +148,7 @@
    "feld": "strecke",
    "tasten": "1,2345",
    "ergebnis": 1234,
-   "notiz": "Vierte Nachkommastelle wird nicht angenommen",
-   "geraetFolgt": true
+   "notiz": "Vierte Nachkommastelle wird nicht angenommen"
   },
   {
    "feld": "strecke",
@@ -1491,7 +1489,6 @@
   },
   {
    "name": "Zeit ueber der Grenze",
-   "geraetFolgt": true,
    "schritte": [
     {
      "wp": "B",
@@ -1522,7 +1519,6 @@
   },
   {
    "name": "Strecke ueber der Grenze",
-   "geraetFolgt": true,
    "schritte": [
     {
      "wp": "B",

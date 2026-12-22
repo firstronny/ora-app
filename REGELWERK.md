@@ -20,13 +20,14 @@ hierher. `ABGLEICH.md` und `APP_KONZEPT.md` liegen dort und sind nicht
 - Weicht das Regelwerk von der Firmware ab, ohne dass es dabeisteht
   (**[Gerät folgt]**), ist das Regelwerk falsch und wird berichtigt.
 
-**Stand.** Abgeglichen mit dem Sketch auf `main`, `ORA_VERSION` **V26.12.9**,
+**Stand.** Abgeglichen mit dem Sketch auf `main`, `ORA_VERSION` **V26.12.12**,
 am 2026-12-22. Wo eine Regel aus dem Gerät stammt, steht die Funktion dabei.
 Ändert sich eine davon, wird hier neu abgeglichen und der Stand erhöht.
 
-**[Gerät folgt]** heißt: Die Regel ist am 2026-12-22 entschieden, das Gerät
-kennt sie beim Tippen noch nicht. Die App ist dort strenger, was die
-Grundregel erlaubt. Befunde zur Firmware stehen in Abschnitt 9.
+**[Gerät folgt]** heißt: Die Regel ist entschieden, das Gerät kennt sie noch
+nicht. Zurzeit gilt das nur für den ganzen Abschnitt 7: Empfangen kann ORA
+noch nichts. Beim Tippen und Prüfen haben App und Gerät seit V26.12.10
+dieselben Regeln. Befunde zur Firmware stehen in Abschnitt 9.
 
 ---
 
@@ -109,8 +110,7 @@ gebraucht wird (`trennerZeichen()`):
   | `1,` | 1000 m |
 
 - **Höchstens drei Nachkommastellen**, also auf den Meter. Eine vierte
-  Ziffer nimmt die Taste nicht an, sie bleibt stumm. **[Gerät folgt]**
-  (Befund 9.1)
+  Ziffer nimmt die Taste nicht an, sie bleibt stumm.
 
 ### 3.3 Eingabeart ABSCHNITT
 
@@ -187,7 +187,7 @@ Geprüft wird jeder Wegpunkt gegen den davor; A zählt als 0 m / 0:00.
 ### 6.1 Zeit (`wpZeitGueltig()`, `wpGehoertZumLauf()`)
 
 Gültig, wenn **getippt** und **streng größer** als die Zeit davor. Gleich
-ist ungültig. Höchstens **`999:59,9`** ab A. **[Gerät folgt]**
+ist ungültig. Höchstens **`999:59,9`** ab A.
 
 ### 6.2 Strecke (`wpStreckeGueltig()`)
 
@@ -196,7 +196,7 @@ ist ungültig. Höchstens **`999:59,9`** ab A. **[Gerät folgt]**
   auch eine geerbte sein kann. Gleich ist ungültig: Wer dieselbe Zahl
   ausdrücklich tippt, hat sich vertippt; wer einen Zeit-Abschnitt will, lässt
   das Feld leer. Folge: In `ABSCHNITT` ist eine getippte `0` ungültig.
-  Höchstens **`999,999 km`** ab A. **[Gerät folgt]**
+  Höchstens **`999,999 km`** ab A.
 
 ### 6.3 Was zählt
 
@@ -212,11 +212,15 @@ Wortgleich auf Gerät und App. `X` ist der Buchstabe des Wegpunkts davor.
 |---|---|---|
 | `AB A` | `nicht größer als X` | `nicht größer als X` |
 | `ABSCHNITT` | `Abschnitt ist null` | `Strecke wird kleiner` |
-| beide, über der Grenze **[Gerät folgt]** | `höchstens 999:59,9` | `höchstens 999,999 km` |
+| beide, über der Grenze | `höchstens 999:59,9` | `höchstens 999,999 km` |
 
 Verletzt ein Wert beides, gewinnt die Grenze.
 
-## 7. Datensatz, Datei und Übertragung
+Einziger Unterschied, ohne Folgen: Über der Grenze hält das Gerät den
+kleinsten zu großen Wert fest (`1000:00`, `1000,00 km`), die App zeigt den
+getippten. Rot und gesperrt ist beides.
+
+## 7. Datensatz, Datei und Übertragung **[Gerät folgt]**
 
 ### 7.1 Aufbau
 
@@ -329,9 +333,6 @@ Jeder Erwartungswert wurde beim Schreiben gegen einen Nachbau der
 Firmware-Funktionen nachgerechnet. Der Nachbau liegt bewusst **nicht** im
 Repo – er wäre eine dritte Abschrift.
 
-Fälle mit `"geraetFolgt": true` hängen an einer **[Gerät folgt]**
-markierten Regel.
-
 ## 9. Befunde beim Herauslesen
 
 Was hier steht, ist **keine Regel**, sondern fiel beim Herauslesen auf. Es
@@ -344,28 +345,23 @@ gebaut wird erst nach Freigabe.
    eines Meters. Dazu kommt: Das Gerät rechnet in `float`, die App in
    doppelter Genauigkeit – nur ganze Meter sind auf beiden Seiten exakt
    gleich. **Entschieden:** höchstens drei Nachkommastellen (3.2).
-   Am Gerät noch nicht gebaut, ABGLEICH.md 65.
+   **Am Gerät gebaut** in V26.12.10, ABGLEICH.md 65.
 2. **Überlauf bei langer Zeit.** Neun Ziffern ohne Doppelpunkt
    (`999999999`) ergeben rund 10 Millionen Minuten; `eingabeUebernehmen()`
    rechnet in `int32_t` und läuft über. Ebenso bei sehr langer Strecke
    (`float` verliert ab 16 777 km die Meter). **Entschieden:** Grenzen
-   aus 6.1 und 6.2, beim Tippen rot. Am Gerät noch nicht gebaut,
-   ABGLEICH.md 66 (Zeit) und 67 (Strecke).
+   aus 6.1 und 6.2, beim Tippen rot. **Am Gerät gebaut** in
+   V26.12.10, ABGLEICH.md 66 (Zeit) und 67 (Strecke).
 3. ~~Nach dem Entfernen erbt nichts mehr.~~ **Am Gerät behoben** in V26.12.5
    (ABGLEICH.md 59), die Regel steht in 4.3.
-4. **Zwei Antworten auf „zählt B?“.** `wpGehoertZumLauf(0)` und
-   `platzInfo()` fragen bei B nur, ob die Zeit größer als 0 ist,
-   `wpZeitGueltig(0)` zusätzlich, ob sie getippt ist. Das war die Ursache
-   hinter ABGLEICH.md 59; behoben wurde dort die Wirkung. Heute ohne
-   sichtbare Folge, soll mit ABGLEICH.md 66 zusammen bereinigt werden.
-5. **Rote Strecke schlüpft durch.** Hat ein Wegpunkt eine gültige Zeit und
-   eine rote Strecke, kommt man über den Pfeil zurück und `FERTIG` trotzdem
-   hinaus. Im Roadbook steht er dann in Weiß, denn `wpGehoertZumLauf()`
-   fragt nur die Zeit. Am 2026-12-22 am Gerät bestätigt,
-   ABGLEICH.md 68, Behebung noch nicht entschieden. Im Lauf
-   fehlen für den Abschnitt Reststrecke und Sollgeschwindigkeit (im Code
-   gelesen). Die App sendet so ein Roadbook nicht (7.2). Für den Rückweg
-   (Stufe 4) zu klären, was ORA dann ausgibt.
+4. ~~Zwei Antworten auf „zählt B?“.~~ **Am Gerät behoben** in V26.12.10:
+   `wpGehoertZumLauf()` fragt jetzt `wpZeitGueltig()`, für B wie für alle
+   (ABGLEICH.md 66).
+5. **Rote Strecke schlüpfte durch.** Über den Pfeil zurück und `FERTIG` kam
+   man mit einer roten Strecke hinaus, und der Lauf fuhr sie mit. **Am Gerät
+   behoben** in V26.12.10 (ABGLEICH.md 68): Die Strecke bleibt im Roadbook
+   rot und sperrt den Start. Die App sperrt ebenso das Weitergeben (7.2). Für
+   den Rückweg (Stufe 4) zu klären, was ORA dann ausgibt.
 6. **Meldung mit `oe`.** Das Gerät schreibt `nicht groesser als`, obwohl
    die Plex-Schrift Umlaute kann. **Entschieden** (2026-12-22): `größer`,
-   wie in 6.4. Am Gerät noch nicht gebaut, ABGLEICH.md 69.
+   wie in 6.4. **Am Gerät gebaut** in V26.12.10, ABGLEICH.md 69.
