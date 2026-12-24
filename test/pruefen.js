@@ -41,6 +41,12 @@ export function pruefen(R, faelle) {
     gleich(`Hin und zurück: ${f.name}`, JSON.parse(R.zuDatensatz(rb)).pruefungen,
       f.datensatz.pruefungen.map((p) => ({ modus: p.modus, wegpunkte: p.wegpunkte.map(({ zeit, strecke }) => ({ zeit, strecke })) })));
     gleich(`Ohne Hindernis: ${f.name}`, R.hindernis(rb), null);
+    // Der Link muss beim Auspacken wieder denselben Datensatz ergeben.
+    const [adresse, paket] = R.oraLink(rb).split('#');
+    gleich(`Link, Adresse: ${f.name}`, [adresse, /^[\w-]+$/.test(paket)], ['http://192.168.4.1/empfang', true]);
+    const roh2 = new TextDecoder().decode(Uint8Array.from(atob(paket.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)));
+    gleich(`Link, Inhalt: ${f.name}`, JSON.parse(roh2), JSON.parse(R.zuDatensatz(rb)));
+    gleich(`Link, angenommen: ${f.name}`, R.datensatzPruefen(roh2), f.erwartet);
   }
 
   // Was nicht in testfaelle.json steht, weil es nur Darstellung ist.

@@ -2,7 +2,7 @@
 // Dateien im Handy ab und nimmt sie danach von dort. STAND aendert sich mit
 // dem Inhalt (python stand.py), daran merkt das Handy eine neue Fassung. Sie
 // gilt ab dem naechsten Oeffnen.
-const STAND = '67a5d89a1be2';
+const STAND = '7cb1faedafcc';
 const DATEIEN = ['./', 'app.css', 'app.js', 'regeln.js', 'speicher.js', 'manifest.webmanifest',
   'symbole/ora-180.png', 'symbole/ora-192.png', 'symbole/ora-512.png', 'symbole/ora-512-rand.png'];
 const LAGER = `ora-app-${STAND}`;

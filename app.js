@@ -97,6 +97,7 @@ function zeichnen() {
     const rb = S.lesen(id);
     const k = Number(nr) - 1;
     if (rb && !nr) schirm = roadbook(rb);
+    else if (rb && nr === 'senden') schirm = senden(rb);
     else if (rb?.pruefungen[k] && !wp) schirm = pruefung(rb, k);
     else if (rb?.pruefungen[k]) schirm = wegpunkt(rb, k, wp.charCodeAt(0) - 66);
   }
@@ -317,11 +318,22 @@ function roadbooks() {
     h('footer', null, taste('Neues Roadbook', () => gehe('#/neu')), taste('Datei öffnen', dateiOeffnen, 'rahmen')));
 }
 
+// Zeichnungen, 150 x 105
+const GERAET = '<rect x="2" y="2" width="146" height="101" rx="12" fill="#2a2f36" stroke="#4a525c" stroke-width="2"/><rect x="12" y="12" width="126" height="81" rx="3" fill="#000"/>';
+const HAKEN = '<path d="M52 54l16 16 32-36" fill="none" stroke="#4db8ff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>';
+// Nur ein Bild von einem QR-Code, lesbar ist er nicht.
+const QR = (() => {
+  const zeilen = ['1111111010101111111', '1000001011001000001', '1011101001101011101', '1011101010001011101', '1011101011101011101',
+    '1000001000101000001', '1111111010101111111', '0000000011000000000', '1011011101011011010', '0100110010110100101',
+    '1101011011001011011', '0000000010110010110', '1111111011010110101', '1000001000111010010', '1011101010100111011',
+    '1011101011011000101', '1011101001101101110', '1000001011010010011', '1111111010111101101'];
+  const punkte = zeilen.flatMap((z, y) => [...z].map((p, x) => (p === '1' ? `M${x} ${y}h1v1h-1z` : ''))).join('');
+  return `<rect x="41" y="18.5" width="68" height="68" fill="#fff"/><path transform="translate(45.5 23) scale(3.1)" shape-rendering="crispEdges" d="${punkte}" fill="#000"/>`;
+})();
+
 function hilfe(erster) {
-  const G = '<rect x="2" y="2" width="146" height="101" rx="12" fill="#2a2f36" stroke="#4a525c" stroke-width="2"/><rect x="12" y="12" width="126" height="81" rx="3" fill="#000"/>';
   const T = [0, 1, 2, 3].flatMap((j) => [0, 1, 2].map((i) => `<rect x="${57 + i * 13}" y="${44 + j * 13}" width="10" height="10" rx="2" fill="#4a525c"/>`)).join('');
   const handy = `<rect x="47" y="2" width="56" height="101" rx="9" fill="#0d1216" stroke="#4a525c" stroke-width="2"/><rect x="55" y="14" width="40" height="22" rx="3" fill="#071722" stroke="#4db8ff" stroke-width="2"/>${T}`;
-  const zwei = '<rect x="8" y="14" width="44" height="78" rx="8" fill="#0d1216" stroke="#4a525c" stroke-width="2"/><rect x="98" y="14" width="44" height="78" rx="8" fill="#0d1216" stroke="#4a525c" stroke-width="2"/><path d="M60 53h28M78 43l10 10-10 10" fill="none" stroke="#4db8ff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>';
   const schritt = (zeichnung, titel, text) => h('li', null, bild('zeichnung', 150, 105, zeichnung), h('div', null, h('h2', null, titel), h('p', null, text)));
   return h('main', { class: 'hilfe' },
     erster ? null : kopf(zurueckTaste('Roadbooks', '#/')),
@@ -329,14 +341,15 @@ function hilfe(erster) {
     installieren(),
     h('ol', null,
       schritt(handy, '1. Eintragen', 'Zeiten und Strecken aus dem Roadbook abtippen. Auch zu Hause, ohne Internet.'),
-      schritt(zwei, '2. Teilen', 'Als Datei an Fahrer oder Beifahrer schicken. Das ist auch die Sicherung.'),
-      schritt(`${G}<path d="M52 54l16 16 32-36" fill="none" stroke="#4a525c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`,
-        '3. An ORA senden', 'Kommt noch, sobald das Gerät empfangen kann. Bis dahin am Gerät eintippen.')),
+      schritt(GERAET + QR, '2. Verbinden', 'Am ORA auf GERÄT und bei VERBINDEN auf QR-CODE tippen, dann den Code mit der Handykamera scannen.'),
+      schritt(GERAET + HAKEN, '3. Senden', 'In der App auf „An ORA senden“ tippen und am Gerät bestätigen.')),
     erster
       ? h('footer', null, taste('Erstes Roadbook anlegen', () => gehe('#/neu')), taste('Datei öffnen', dateiOeffnen, 'rahmen'))
       : h('section', { class: 'schreibweisen' }, h('h2', null, 'So wird getippt'),
         h('dl', null, [['111', '1:11'], ['82', '1:22, also 82 Sekunden'], ['1:10,5', '1:10,5 mit Zehntel'], ['155', '155 m'], ['0,78', '780 m']]
-          .map(([a, b]) => h('div', null, h('dt', null, a), h('dd', null, b))))));
+          .map(([a, b]) => h('div', null, h('dt', null, a), h('dd', null, b)))),
+        h('h2', null, 'Sichern und weitergeben'),
+        h('p', null, 'Die Roadbooks liegen nur auf diesem Handy. „Teilen“ hinter den drei Punkten macht eine Datei daraus, für den Beifahrer oder als Sicherung.')));
 }
 
 function neuesRoadbook() {
@@ -364,7 +377,28 @@ function roadbook(rb) {
       return h('li', null, h('button', { type: 'button', class: `zeile ${n ? '' : 'leer'}`, onclick: () => gehe(`#/r/${rb.id}/${k + 1}`) },
         h('span', { class: 'marke' }, `P${k + 1}`), h('span', { class: 'mitte' }, n ? wegpunkteText(n) : 'leer', unter), pfeil(false)));
     })),
-    h('footer', null, grund && h('p', { class: 'grund' }, grund), taste('Teilen', () => teilen(rb), '', { disabled: Boolean(grund) })));
+    h('footer', null, grund && h('p', { class: 'grund' }, grund), taste('An ORA senden', () => gehe(`#/r/${rb.id}/senden`), '', { disabled: Boolean(grund) })));
+}
+
+// Gesendet wird, indem die Seite auf ORA geoeffnet wird; das Roadbook steckt
+// im Link. Direkt schicken geht nicht: Browser sperren Anfragen von https an
+// http. Darum ist die Taste ein echter Verweis. In einem eigenen Fenster,
+// damit die App dahinter stehen bleibt.
+function senden(rb) {
+  if (R.hindernis(rb)) return null;
+  const schritt = (titel, text) => h('li', null, h('div', null, h('h2', null, titel), h('p', null, text)));
+  return h('main', { class: 'senden' },
+    kopf(zurueckTaste('Roadbook', `#/r/${rb.id}`)),
+    h('h1', null, 'An ORA senden'),
+    h('p', { class: 'was' }, rb.name),
+    bild('zeichnung', 150, 105, GERAET + QR),
+    h('ol', null,
+      schritt('1. QR-Code zeigen', 'Am ORA auf GERÄT tippen, dann bei VERBINDEN auf QR-CODE.'),
+      schritt('2. Mit der Handykamera scannen', 'Die Meldung antippen und mit dem WLAN verbinden. „Kein Internet“ ist dabei richtig, verbunden bleiben.'),
+      schritt('3. Hierher zurück und senden', 'ORA fragt dann am Gerät noch einmal nach.')),
+    h('footer', null,
+      h('a', { class: 'taste', href: R.oraLink(rb), target: '_blank', rel: 'noopener' }, 'An ORA senden'),
+      h('p', { class: 'grund' }, 'Öffnet sich die Seite nicht? Nachsehen, ob das Handy noch im WLAN ORA-… ist, und die mobilen Daten kurz ausschalten.')));
 }
 
 function pruefung(rb, k) {

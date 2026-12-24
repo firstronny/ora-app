@@ -46,7 +46,7 @@ svg { flex: none; } .pfeil { width: 18px; height: 18px; fill: none; stroke: curr
 .taste.rahmen.leise { color: var(--grau); }
 .taste.klein { min-height: 48px; padding: 8px 20px; }
 .taste:disabled, .taste.rahmen:disabled { background: none; color: var(--aus); border-color: var(--linie); }
-.taste:active:not(:disabled), .zeile:active, .haupt:active, .punkt:active:not(:disabled) { filter: brightness(1.35); }
+.taste:active:not(:disabled), a.taste:active, .zeile:active, .haupt:active, .punkt:active:not(:disabled) { filter: brightness(1.35); }
 .zurueck { display: flex; align-items: center; gap: 6px; min-height: 48px; padding-right: 16px; font-weight: 500; }
 .eck { display: flex; align-items: center; justify-content: center; flex: none; width: 48px; height: 48px; border: 1px solid var(--rahmen); border-radius: 10px; font-size: 22px; font-weight: 600; }
 
@@ -104,5 +104,9 @@ dialog.blatt > * + * { margin-top: 14px; } dialog.blatt .taste, .punkt { width: 
 .kasten { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1px solid var(--amber); border-radius: 12px; } .kasten h2 { color: var(--amber); }
 .hilfe { gap: 28px; } .hilfe ol { display: flex; flex-direction: column; gap: 28px; } .hilfe li { display: flex; align-items: center; gap: 14px; } .hilfe li div { display: flex; flex-direction: column; gap: 4px; } .hilfe li p { font-size: 16px; line-height: 1.4; }
 .zeichnung { width: 33%; max-width: 128px; }
+a.taste { text-decoration: none; text-align: center; }
+.senden .was { color: var(--text); font-weight: 500; } .senden .zeichnung { align-self: center; width: 56%; max-width: 220px; }
+.senden ol { display: flex; flex-direction: column; gap: 16px; } .senden li p { font-size: 16px; line-height: 1.4; }
+.schreibweisen h2:not(:first-child) { margin: 24px 0 6px; }
 .schreibweisen dl { margin-top: 8px; } .schreibweisen dl div { display: flex; gap: 12px; padding: 7px 0; border-top: 1px solid var(--linie); } .schreibweisen dt { width: 6em; font-family: var(--mono); }
 .schreibweisen dd { color: var(--grau); }

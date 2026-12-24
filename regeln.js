@@ -244,14 +244,23 @@ export function datensatzPruefen(text) {
 }
 
 // Roadbook der App -> Text der Datei. Nur fuer Roadbooks ohne Hindernis.
-export function zuDatensatz(rb) {
+// einzug 0 laesst die Zeilenumbrueche weg, fuer den Link.
+export function zuDatensatz(rb, einzug = 1) {
   return JSON.stringify({
     format: FORMAT, name: rb.name, geaendert: rb.geaendert,
     pruefungen: rb.pruefungen.map((p) => ({
       modus: p.modus,
       wegpunkte: p.wegpunkte.map((w) => ({ zeit: w.zeit, strecke: w.streckeGetippt ? w.strecke : null })),
     })),
-  }, null, 1);
+  }, null, einzug);
+}
+
+// Der Link, der ein Roadbook an ORA uebergibt (REGELWERK 7.4): Base64url
+// ohne Auffuellzeichen. Nur fuer Roadbooks ohne Hindernis.
+export function oraLink(rb) {
+  const bytes = new TextEncoder().encode(zuDatensatz(rb, 0));
+  const b = btoa(Array.from(bytes, (x) => String.fromCharCode(x)).join(''));
+  return `http://192.168.4.1/empfang#${b.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
 }
 
 // Text einer angenommenen Datei -> Name, Zeitstempel, Pruefungen.

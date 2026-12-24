@@ -7,8 +7,9 @@ Konto, keine Cloud, die Roadbooks liegen nur auf dem Handy.
 
 **<https://firstronny.github.io/ora-app/>**
 
-An das Gerät senden kann sie noch nicht. Das kommt, sobald die Firmware
-empfangen kann.
+Gesendet wird über das WLAN von ORA: Die App öffnet die Seite des Geräts und
+gibt das Roadbook im Link mit, bestätigt wird am Gerät. Das kann ORA ab
+Firmware V26.12.13.
 
 ## Aufbau
 

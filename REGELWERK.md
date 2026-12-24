@@ -20,14 +20,13 @@ hierher. `ABGLEICH.md` und `APP_KONZEPT.md` liegen dort und sind nicht
 - Weicht das Regelwerk von der Firmware ab, ohne dass es dabeisteht
   (**[Gerät folgt]**), ist das Regelwerk falsch und wird berichtigt.
 
-**Stand.** Abgeglichen mit dem Sketch auf `main`, `ORA_VERSION` **V26.12.12**,
-am 2026-12-22. Wo eine Regel aus dem Gerät stammt, steht die Funktion dabei.
+**Stand.** Abgeglichen mit dem Sketch auf `main`, `ORA_VERSION` **V26.12.13**,
+am 2026-12-24. Wo eine Regel aus dem Gerät stammt, steht die Funktion dabei.
 Ändert sich eine davon, wird hier neu abgeglichen und der Stand erhöht.
 
 **[Gerät folgt]** heißt: Die Regel ist entschieden, das Gerät kennt sie noch
-nicht. Zurzeit gilt das nur für den ganzen Abschnitt 7: Empfangen kann ORA
-noch nichts. Beim Tippen und Prüfen haben App und Gerät seit V26.12.10
-dieselben Regeln. Befunde zur Firmware stehen in Abschnitt 9.
+nicht. Zurzeit gilt das für keine. Beim Tippen und Prüfen haben App und
+Gerät seit V26.12.10 dieselben Regeln, empfangen kann ORA seit V26.12.13. Befunde zur Firmware stehen in Abschnitt 9.
 
 ---
 
@@ -220,7 +219,7 @@ Einziger Unterschied, ohne Folgen: Über der Grenze hält das Gerät den
 kleinsten zu großen Wert fest (`1000:00`, `1000,00 km`), die App zeigt den
 getippten. Rot und gesperrt ist beides.
 
-## 7. Datensatz, Datei und Übertragung **[Gerät folgt]**
+## 7. Datensatz, Datei und Übertragung
 
 ### 7.1 Aufbau
 
@@ -286,6 +285,10 @@ erst die Zeit, dann die Strecke.
 | `STRECKE_RASTER` | `strecke` keine ganze Zahl | Prüfung *p*, Wegpunkt *W*: Strecke genauer als ein Meter. |
 | `STRECKE_ZU_GROSS` | über der Grenze | Prüfung *p*, Wegpunkt *W*: Strecke über 999,999 km. |
 | `STRECKE_NICHT_GROESSER` | 6.2 verletzt (auch: negativ, oder `0` bei B) | Prüfung *p*, Wegpunkt *W*: Strecke nicht größer als *X*. |
+
+Dazu kommt eine Antwort, die nichts über den Datensatz sagt, und darum in
+`testfaelle.json` fehlt: `BESETZT`, „ORA fragt schon. Weiter am Gerät.“, wenn
+schon ein Roadbook auf die Bestätigung am Gerät wartet.
 
 *p* ist die Nummer der Prüfung, *W* der Buchstabe des Wegpunkts, *X* der
 Buchstabe davor.
