@@ -56,9 +56,6 @@ function datumText(iso) {
 // Der Ort steht hinter dem #, damit die Zurueck-Geste von Android dasselbe
 // tut wie der Pfeil oben links.
 
-// Rueckweg (REGELWERK 7.5). Erst einschalten, wenn das Geraet es kann.
-const HOLEN = false;
-
 const wurzel = document.getElementById('app');
 const rollstand = {};
 let leiste = null;       // { ort, text, zurueck } - "Rueckgaengig" unten
@@ -68,7 +65,30 @@ let neueFassung = false; // liegt bereit, wird in der Uebersicht uebernommen
 const ort = () => location.hash || '#/';
 const tiefe = () => history.state?.tiefe ?? 0;
 
+// Der zweite Tipp eines Doppeltipps gehoert dem Schirm, auf dem der erste
+// sass. Ohne das traf er, was danach an derselben Stelle steht: Die Rueckfrage
+// zum Loeschen liegt genau unter dem Finger. Verschluckt wird nur, was gleich
+// danach und an derselben Stelle kommt. Von Wegpunkt zu Wegpunkt gilt es
+// nicht, dort blaettert man so.
+const DOPPELT_MS = 400;
+const DOPPELT_PX = 40;
+let tipp = { x: -999, y: -999, um: -9999 };
+let wechsel = null;
+let verschluckt = false;
+const schirmWechselt = () => { wechsel = { x: tipp.x, y: tipp.y, um: performance.now() }; };
+addEventListener('pointerdown', (e) => {
+  verschluckt = Boolean(wechsel) && performance.now() - wechsel.um < DOPPELT_MS
+    && Math.hypot(e.clientX - wechsel.x, e.clientY - wechsel.y) < DOPPELT_PX;
+  tipp = { x: e.clientX, y: e.clientY, um: performance.now() };
+  if (verschluckt) { e.stopImmediatePropagation(); e.preventDefault(); }
+}, true);
+addEventListener('click', (e) => {
+  // Der Klick, der zum verschluckten Tipp gehoert. Spaeter ist es ein anderer.
+  if (verschluckt && performance.now() - tipp.um < 1000) { e.stopImmediatePropagation(); e.preventDefault(); }
+}, true);
+
 function gehe(ziel) {
+  schirmWechselt();
   rollstand[ort()] = scrollY;
   history.pushState({ tiefe: tiefe() + 1 }, '', ziel);
   zeichnen();
@@ -83,6 +103,7 @@ function ersetze(ziel) {
 // history.back() wirkt erst einen Augenblick spaeter. Bis dahin nimmt der alte
 // Schirm nichts mehr an, sonst zaehlt ein Doppeltipp zweimal.
 function hinauf(ziel) {
+  schirmWechselt();
   if (tiefe() === 0) { ersetze(ziel); return; }
   wurzel.inert = true;
   clearTimeout(sperre);
@@ -100,7 +121,7 @@ function zeichnen() {
   let schirm = null;
   if (was === 'neu') schirm = neuesRoadbook();
   else if (was === 'hilfe') schirm = hilfe();
-  else if (was === 'holen' && HOLEN) schirm = holen();
+  else if (was === 'holen') schirm = holen();
   else if (was === 'r') {
     const rb = S.lesen(id);
     const k = Number(nr) - 1;
@@ -110,7 +131,9 @@ function zeichnen() {
     else if (rb?.pruefungen[k]) schirm = wegpunkt(rb, k, wp.charCodeAt(0) - 66);
   }
   if (!schirm) {
-    if (ort() !== '#/') { ersetze('#/'); return; }
+    // Nicht ueber ersetze(): Browser ignorieren replaceState, wenn es zu oft
+    // kommt, und dann riefen sich die beiden endlos gegenseitig.
+    if (ort() !== '#/') { leiste = null; history.replaceState({ tiefe: tiefe() }, '', '#/'); }
     if (neueFassung) { location.reload(); return; }
     schirm = roadbooks();
   }
@@ -160,6 +183,7 @@ function freierName(name) {
 // --- Blaetter von unten ----------------------------------------------------
 
 function blatt(titel, ...inhalt) {
+  schirmWechselt();
   const d = h('dialog', { class: 'blatt', 'aria-label': titel }, h('h2', null, titel), ...inhalt);
   // Daneben getippt? Luecken und Rand gehoeren auch zum dialog, darum zaehlt
   // die Stelle und nicht nur das Ziel.
@@ -172,7 +196,7 @@ function blatt(titel, ...inhalt) {
   d.showModal();
   return d;
 }
-const weg = (d) => { d.close(); d.remove(); };
+const weg = (d) => { schirmWechselt(); d.close(); d.remove(); };
 const zu = (e) => weg(e.currentTarget.closest('dialog'));
 const hinweis = (titel, text) => blatt(titel, h('p', null, text), taste('Schließen', zu, 'rahmen'));
 
@@ -329,7 +353,7 @@ function roadbooks() {
 }
 
 const hereinholen = () => h('div', { class: 'paar' }, taste('Datei öffnen', dateiOeffnen, 'rahmen'),
-  HOLEN && taste('Von ORA holen', () => gehe('#/holen'), 'rahmen'));
+  taste('Von ORA holen', () => gehe('#/holen'), 'rahmen'));
 
 // Zeichnungen, 150 x 105
 const GERAET = '<rect x="2" y="2" width="146" height="101" rx="12" fill="#2a2f36" stroke="#4a525c" stroke-width="2"/><rect x="12" y="12" width="126" height="81" rx="3" fill="#000"/>';
@@ -362,7 +386,7 @@ function hilfe(erster) {
         h('dl', null, [['111', '1:11'], ['82', '1:22, also 82 Sekunden'], ['1:10,5', '1:10,5 mit Zehntel'], ['155', '155 m'], ['0,78', '780 m']]
           .map(([a, b]) => h('div', null, h('dt', null, a), h('dd', null, b)))),
         h('h2', null, 'Sichern und weitergeben'),
-        h('p', null, 'Die Roadbooks liegen nur auf diesem Handy. „Teilen“ hinter den drei Punkten macht eine Datei daraus, für den Beifahrer oder als Sicherung.'),
+        h('p', null, 'Die Roadbooks liegen nur auf diesem Handy. „Teilen“ hinter den drei Punkten macht eine Datei daraus, für den Beifahrer oder als Sicherung. Was am Gerät eingetippt wurde, kommt mit „Von ORA holen“ aufs Handy.'),
         fassung()));
 }
 

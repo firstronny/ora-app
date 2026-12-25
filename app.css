@@ -107,7 +107,7 @@ dialog.blatt > * + * { margin-top: 14px; } dialog.blatt .taste, .punkt { width: 
 a.taste { text-decoration: none; text-align: center; }
 .senden .was { color: var(--text); font-weight: 500; } .senden .zeichnung { align-self: center; width: 56%; max-width: 220px; }
 .senden ol { display: flex; flex-direction: column; gap: 16px; } .senden li p { font-size: 16px; line-height: 1.4; }
-.paar { display: flex; gap: 12px; } .paar .taste { flex: 1; padding: 8px 6px; } .paar .taste:not(:only-child) { font-size: 17px; }
+.paar { display: flex; gap: 12px; } .paar .taste { flex: 1; padding: 8px 6px; font-size: 17px; }
 .schreibweisen h2:not(:first-child) { margin: 24px 0 6px; }
 .schreibweisen dl { margin-top: 8px; } .schreibweisen dl div { display: flex; gap: 12px; padding: 7px 0; border-top: 1px solid var(--linie); } .schreibweisen dt { width: 6em; font-family: var(--mono); }
 .schreibweisen dd { color: var(--grau); }

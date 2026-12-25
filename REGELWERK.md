@@ -20,14 +20,14 @@ hierher. `ABGLEICH.md` und `APP_KONZEPT.md` liegen dort und sind nicht
 - Weicht das Regelwerk von der Firmware ab, ohne dass es dabeisteht
   (**[Gerät folgt]**), ist das Regelwerk falsch und wird berichtigt.
 
-**Stand.** Abgeglichen mit dem Sketch auf `main`, `ORA_VERSION` **V26.12.13**,
-am 2026-12-24. Wo eine Regel aus dem Gerät stammt, steht die Funktion dabei.
+**Stand.** Abgeglichen mit dem Sketch auf `main`, `ORA_VERSION` **V26.12.14**,
+am 2026-12-25. Wo eine Regel aus dem Gerät stammt, steht die Funktion dabei.
 Ändert sich eine davon, wird hier neu abgeglichen und der Stand erhöht.
 
 **[Gerät folgt]** heißt: Die Regel ist entschieden, das Gerät kennt sie noch
-nicht. Zurzeit gilt das nur für den Rückweg (7.5). Beim Tippen und Prüfen
-haben App und Gerät seit V26.12.10 dieselben Regeln, empfangen kann ORA seit
-V26.12.13. Befunde zur Firmware stehen in Abschnitt 9.
+nicht. Zurzeit gilt das für keine. Beim Tippen und Prüfen haben App und
+Gerät seit V26.12.10 dieselben Regeln, empfangen kann ORA seit V26.12.13, ein
+Roadbook herausgeben seit V26.12.14. Befunde zur Firmware stehen in Abschnitt 9.
 
 ---
 
@@ -319,7 +319,7 @@ Auffüllzeichen** (RFC 4648 §5). Es steht hinter dem `#`, damit es nicht in
 Server-Protokollen landet und keine Längengrenze für Anfragen trifft; die
 Seite auf ORA liest es selbst aus und schickt es an die Firmware.
 
-### 7.5 Rückweg: Roadbook von ORA holen **[Gerät folgt]**
+### 7.5 Rückweg: Roadbook von ORA holen
 
 Solange am Gerät `VERBINDEN` offen ist, gibt ORA sein Roadbook heraus. Der
 Weg führt über eine Datei, weil das iPhone einer Seite keinen Zugriff auf die
@@ -331,8 +331,9 @@ abgelegte App gibt.
 | `http://192.168.4.1/roadbook` | Die Datei selbst: Inhalt nach 7.1, Name nach 7.3, `Content-Type: text/plain; charset=utf-8`, `Content-Disposition: attachment` |
 
 - **Was hinausgeht, muss die App annehmen** (7.2). Und: Was ORA übernommen
-  hat, gibt es unverändert wieder aus, bis auf `geaendert`; das Gerät hat
-  keine Uhr, das Feld fehlt.
+  hat, gibt es unverändert wieder aus, mit zwei Ausnahmen: `geaendert` fehlt,
+  denn das Gerät hat keine Uhr. Und eine Prüfung ohne Wegpunkte kommt immer
+  mit `modus` `abA` zurück, denn leere Prüfungen speichert ORA nicht.
 - Ausgegeben werden die zählenden Wegpunkte (6.3), `strecke` als ganze Meter
   oder `null`, wenn nicht getippt.
 - **Name:** der des geladenen Roadbooks. Ist es am Gerät eingetippt und hat
@@ -393,8 +394,8 @@ gebaut wird erst nach Freigabe.
 5. **Rote Strecke schlüpfte durch.** Über den Pfeil zurück und `FERTIG` kam
    man mit einer roten Strecke hinaus, und der Lauf fuhr sie mit. **Am Gerät
    behoben** in V26.12.10 (ABGLEICH.md 68): Die Strecke bleibt im Roadbook
-   rot und sperrt den Start. Die App sperrt ebenso das Weitergeben (7.2). Für
-   den Rückweg (Stufe 4) zu klären, was ORA dann ausgibt.
+   rot und sperrt den Start. Die App sperrt ebenso das Weitergeben (7.2), und
+   ORA gibt so ein Roadbook nicht heraus (7.5).
 6. **Meldung mit `oe`.** Das Gerät schreibt `nicht groesser als`, obwohl
    die Plex-Schrift Umlaute kann. **Entschieden** (2026-12-22): `größer`,
    wie in 6.4. **Am Gerät gebaut** in V26.12.10, ABGLEICH.md 69.

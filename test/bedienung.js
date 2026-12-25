@@ -1,6 +1,12 @@
 // Bedient die App in einem Rahmen, wie ein Mensch es taete, und misst jeden
 // Schirm in mehreren Groessen. Nur auf dem eigenen Rechner: Der Test loescht
 // alle Roadbooks dieser Adresse.
+import * as R from '../regeln.js';
+
+// ?nur=Senden laesst nur Ablaeufe laufen, deren Name so beginnt, ?ohne=Affe
+// laesst sie weg, mehrere mit Komma. ?keim=7 gibt dem Affentest andere Tipper.
+const wahl = new URLSearchParams(location.search);
+const passt = (n, liste) => (wahl.get(liste) ?? '').split(',').some((x) => x && n.startsWith(x));
 const aus = document.getElementById('ergebnis');
 const rahmen = document.getElementById('app');
 const fehler = [];
@@ -29,6 +35,24 @@ async function tippe(...namen) {
     for (let i = 0; i < 50 && d().getElementById('app').inert; i++) await warte(10);   // Schirmwechsel
   }
   await warte(30);
+}
+// Ein Finger: Er trifft, was an der Stelle gerade liegt, nicht was er treffen wollte.
+function finger(x, y) {
+  const e = d().elementFromPoint(x, y);
+  if (!e || e.closest('input')) return;
+  const lage = { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, button: 0, detail: 1 };
+  e.dispatchEvent(new (w().PointerEvent)('pointerdown', lage));
+  const ziel = e.isConnected ? e.closest('button, a') ?? e : null;
+  if (ziel && !ziel.disabled) ziel.dispatchEvent(new (w().PointerEvent)('click', lage));
+}
+function stelle(b) {
+  b.scrollIntoView({ block: 'nearest' });
+  const r = b.getBoundingClientRect();
+  return [r.left + r.width / 2, r.top + r.height / 2];
+}
+async function doppelt(t) {
+  const [x, y] = stelle(finde(t));
+  finger(x, y); await warte(120); finger(x, y); await warte(80);
 }
 const gesperrt = (t) => finde(t)?.disabled;
 const ziffern = (s) => tippe(...[...s].map((z) => (z === ',' ? (finde('Komma') ? 'Komma' : 'Doppelpunkt') : z === ':' ? 'Doppelpunkt' : z)));
@@ -142,6 +166,16 @@ const ablauf = {
     gleich('nur einer weg', wps(1).length, 2); gleich('nur einen Schirm zurück', w().location.hash, '#/r/a/1');
     await tippe('Wegpunkt B ändern'); const f = finde('Fertig'); f.click(); f.click(); await warte(200);
     gleich('Fertig zweimal', w().location.hash, '#/r/a/1');
+    // Dasselbe mit dem Finger: Der zweite Tipp trifft, was nun dort liegt.
+    leeren(); ablegen('a', 'Doppelt', [[[60000], [120000], [180000]]]); await oeffne();
+    await doppelt('Mehr zu'); gleich('Menü bleibt offen', blatt(), 'Doppelt'); await warte(420);
+    await doppelt('Löschen'); gleich('nicht ohne Rückfrage gelöscht', [rbs().length, blatt()], [1, 'Doppelt löschen?']); await warte(420);
+    await doppelt('Behalten'); gleich('Behalten zweimal', [rbs().length, blatt() ?? null, ueberschrift()], [1, null, 'Meine Roadbooks']);
+    await oeffne('#/r/a/1'); await doppelt('Wegpunkt E eintragen'); gleich('keine Ziffer vom zweiten Tipp', wps(1).length, 3);
+    await oeffne('#/r/a/1/B'); const [x, y] = stelle(finde('1')); finger(x, y); finger(x, y); finger(x, y);
+    gleich('dieselbe Ziffer dreimal zählt', wps(1)[0].zeit, 71000);
+    await oeffne('#/r/a/1/B'); const [vx, vy] = stelle(finde('Weiter')); finger(vx, vy); await warte(60); finger(vx, vy); await warte(60);
+    gleich('schnelles Blättern', w().location.hash, '#/r/a/1/D');
   },
   async 'Datei hin und zurück'() {
     leeren(); ablegen('a', 'Ä/ö: "Tag" 1', [[[45500, 780], [90200], [285000, 12345]], [], [[60000]]], 'abschnitt'); await oeffne();
@@ -176,12 +210,12 @@ const ablauf = {
   },
   async 'Von ORA holen'() {
     leeren(); await oeffne();
-    if (!finde('Von ORA holen')) return;                // noch ausgeschaltet, siehe HOLEN in app.js
     await tippe('Von ORA holen'); gleich('Schirm', ueberschrift(), 'Von ORA holen');
     const a = finde('ORA-Seite öffnen'); gleich('Adresse', [a.href, a.target], ['http://192.168.4.1/holen', '_blank']);
     // So kommt die Datei vom Geraet: ohne "geaendert", ohne Zeilenumbrueche.
-    await waehleDatei(text({ format: 1, name: 'Vom Gerät', pruefungen: Array.from({ length: 8 }, () => ({ modus: 'abA', wegpunkte: [{ zeit: 60000, strecke: null }] })) }));
-    gleich('hereingeholt', [ueberschrift(), rbs().length], ['Vom Gerät', 1]);
+    await waehleDatei(text({ format: 1, name: 'Vom Gerät', pruefungen: Array.from({ length: 8 }, (_, i) => ({ modus: 'abA', wegpunkte: i ? [] : [{ zeit: 60000, strecke: null }, { zeit: 90000, strecke: 780 }] })) }));
+    gleich('hereingeholt', [ueberschrift(), rbs().length, wps(1).length, wps(1)[1].strecke], ['Vom Gerät', 1, 2, 780]);
+    await tippe('Roadbooks'); gleich('zurück in der Übersicht', ueberschrift(), 'Von ORA holen');
   },
   async 'Speicher und falsche Orte'() {
     leeren(); ablegen('a', 'Eins', [[[60000]]]); localStorage.setItem('ora.roadbook.kaputt', '{"x":'); await oeffne();
@@ -191,6 +225,47 @@ const ablauf = {
     w().Storage.prototype.setItem = () => { throw new Error('voll'); };
     await tippe('Entfernen'); gleich('Meldung bleibt', blatt(), 'Nicht gespeichert'); w().Storage.prototype.setItem = alt; await tippe('Schließen');
     gleich('nichts verloren', JSON.parse(localStorage.getItem('ora.roadbook.a')).pruefungen[0].wegpunkte.length, 1);
+  },
+  // Tippt wahllos und prueft nach jedem Schritt, was immer gelten muss.
+  async 'Affentest'() {
+    leeren(); ablegen('a', 'Eins', [[[60000, 500], [120000, 900]]]); await oeffne();
+    const geworfen = []; w().addEventListener('error', (e) => geworfen.push(e.message)); w().addEventListener('unhandledrejection', (e) => geworfen.push(String(e.reason)));
+    d().addEventListener('click', (x) => { if (x.target.closest('a')) x.preventDefault(); });
+    w().HTMLInputElement.prototype.click = () => {}; w().HTMLAnchorElement.prototype.click = () => {};
+    w().navigator.canShare = () => true; w().navigator.share = async () => {};
+    let keim = Number(wahl.get('keim') ?? 20261225); const zufall = (n) => { keim = (keim * 1103515245 + 12345) % 2147483648; return Math.floor(keim / 2147483648 * n); };
+    const weg = []; let gesendet = 0; let zeit = 1000;           // eigene Uhr, damit es schneller geht als mit echtem Finger
+    for (let k = 0; k < 600 && fehler.length < 5; k++) {
+      const boden = d().querySelector('dialog') ?? d();
+      let ziele = [...boden.querySelectorAll('button:not(:disabled), a[href]')];
+      // Ziffern gibt es zwoelf, alles andere einmal: ausgleichen.
+      if (zufall(2)) { const andere = ziele.filter((b) => !b.closest('.ziffern')); if (andere.length) ziele = andere; }
+      const feld = d().getElementById('name');
+      if (feld && zufall(2)) await name(['Tag 1', 'Ö', '', 'x'.repeat(30), ' a  b ', 'Eins'][zufall(6)] + zufall(9));
+      const b = ziele[zufall(ziele.length)]; weg.push(b.getAttribute('aria-label') ?? b.textContent.slice(0, 20));
+      if (b.tagName === 'A') { gesendet++; const x = b.href.split('#')[1]; if (x) gleich('Link gilt', R.datensatzPruefen(new TextDecoder().decode(Uint8Array.from(atob(x.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)))).ergebnis, 'angenommen'); } else {
+        const [x, y] = stelle(b); w().performance.now = () => zeit;
+        zeit += 500; finger(x, y);
+        if (!zufall(10)) { zeit += 100; await warte(0); finger(x, y); }          // auch mal doppelt
+      }
+      // Zurueck-Geste. Nicht vom ersten Schirm aus, das verliesse diese Seite.
+      if (!zufall(25) && w().history.state?.tiefe > 0 && !d().getElementById('app').inert) { const da = new Promise((r) => { w().addEventListener('popstate', r, { once: true }); }); w().history.back(); await Promise.race([da, warte(3000)]); }
+      for (let i = 0; i < 60 && (i < 2 || d().getElementById('app').inert); i++) await warte(18);   // langsamer als 200 Schirmwechsel in 10 s, sonst bremst der Browser
+      const spur = () => weg.slice(-8).join(' > ');
+      const alle = rbs();
+      for (const r of alle) {
+        const gut = r.pruefungen.length === 8 && R.nameGueltig(r.name) && r.pruefungen.every((p) => p.wegpunkte.length <= 25
+          && p.wegpunkte.every((x) => Number.isInteger(x.zeit) && x.zeit >= 0 && x.zeit % 100 === 0 && Number.isInteger(x.strecke) && x.strecke >= 0)
+          && (!p.wegpunkte.length || p.wegpunkte.at(-1).zeitGetippt || p.wegpunkte.at(-1).streckeGetippt)
+          && p.wegpunkte.every((x, i) => (x.zeitGetippt || x.zeit === (p.wegpunkte[i - 1]?.zeit ?? 0)) && (x.streckeGetippt || x.strecke === (p.wegpunkte[i - 1]?.strecke ?? 0))));
+        if (!gut) wahr(`Gespeichertes stimmt nicht nach ${spur()}: ${text(r).slice(0, 300)}`, false);
+        if (!R.hindernis(r) && R.datensatzPruefen(R.zuDatensatz(r)).ergebnis !== 'angenommen') wahr(`Frei, aber nicht sendbar nach ${spur()}`, false);
+      }
+      if (new Set(alle.map((r) => r.name)).size !== alle.length) wahr(`Name doppelt nach ${spur()}`, false);
+      if (!d().querySelector('main') || d().querySelectorAll('dialog').length > 1) wahr(`Schirm fehlt oder zwei Blätter nach ${spur()}`, false);
+      if (geworfen.length) wahr(`${geworfen.pop()} nach ${spur()}`, false);
+    }
+    wahr('auch Links erwischt', gesendet > 0);
   },
   async 'Schirme vermessen'() {
     const lang = Array.from({ length: 25 }, (_, i) => [58000000 + i * 79900, 100000 + i * 37499]);
@@ -231,6 +306,7 @@ else {
   for (const r of await navigator.serviceWorker?.getRegistrations() ?? []) await r.unregister();
   for (const n of await caches.keys()) await caches.delete(n);
   for (const [n, f] of Object.entries(ablauf)) {
+    if ((wahl.has('nur') && !passt(n, 'nur')) || passt(n, 'ohne')) continue;
     wo = n; aus.textContent = `läuft … ${n}`;
     try { await f(); } catch (e) { anzahl++; fehler.push(`${wo}: ${e.message}`); }
   }

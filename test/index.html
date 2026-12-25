@@ -5,11 +5,17 @@
 <pre id="ergebnis">läuft …</pre>
 <script type="module">
 const frisch = `?frisch=${Date.now()}`;
-const [{ pruefen }, R, faelle] = await Promise.all([
-  import(`./pruefen.js${frisch}`), import(`../regeln.js${frisch}`),
-  fetch(`../testfaelle.json${frisch}`).then((a) => a.json())]);
-const { anzahl, fehler } = pruefen(R, faelle);
-document.title = fehler.length ? `${fehler.length} Fehler` : 'alles richtig';
-document.getElementById('ergebnis').textContent = `${anzahl} geprüft, ${fehler.length} Fehler\n\n${fehler.join('\n\n')}`;
+const aus = document.getElementById('ergebnis');
+try {
+  const [{ pruefen }, R, faelle] = await Promise.all([
+    import(`./pruefen.js${frisch}`), import(`../regeln.js${frisch}`),
+    fetch(`../testfaelle.json${frisch}`).then((a) => a.json())]);
+  const { anzahl, fehler } = pruefen(R, faelle);
+  document.title = fehler.length ? `${fehler.length} Fehler` : 'alles richtig';
+  aus.textContent = `${anzahl} geprüft, ${fehler.length} Fehler\n\n${fehler.join('\n\n')}`;
+} catch (e) {
+  document.title = 'nicht geprüft';
+  aus.textContent = `Nicht geprüft, bitte neu laden: ${e.message}`;
+}
 </script>
 </html>

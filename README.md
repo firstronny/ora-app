@@ -9,7 +9,8 @@ Konto, keine Cloud, die Roadbooks liegen nur auf dem Handy.
 
 Gesendet wird über das WLAN von ORA: Die App öffnet die Seite des Geräts und
 gibt das Roadbook im Link mit, bestätigt wird am Gerät. Das kann ORA ab
-Firmware V26.12.13.
+Firmware V26.12.13. „Von ORA holen“ geht den umgekehrten Weg, über eine
+Datei, ab V26.12.14.
 
 ## Aufbau
 
@@ -36,9 +37,11 @@ Die App liegt dann auf `http://localhost:8137/`. Zwei Prüfungen, bei beiden
 muss am Ende „0 Fehler“ stehen:
 
 - `http://localhost:8137/test/` prüft die Regeln gegen `testfaelle.json`.
-- `http://localhost:8137/test/bedienung.html` bedient die App selbst und
-  vermisst jeden Schirm in sechs Größen, rund 20 Sekunden. Läuft nur auf dem
-  eigenen Rechner, denn es löscht alle Roadbooks dieser Adresse.
+- `http://localhost:8137/test/bedienung.html` bedient die App selbst, tippt
+  dazu 600-mal wahllos und vermisst jeden Schirm in sechs Größen, rund eine
+  Minute. Läuft nur auf dem eigenen Rechner, denn es löscht alle Roadbooks
+  dieser Adresse. `?nur=Senden` lässt nur einen Ablauf laufen, `?keim=7` gibt
+  dem wahllosen Tippen eine andere Reihe.
 
 ## Nach jeder Änderung
 
