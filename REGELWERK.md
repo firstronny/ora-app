@@ -25,8 +25,9 @@ am 2026-12-24. Wo eine Regel aus dem Gerät stammt, steht die Funktion dabei.
 Ändert sich eine davon, wird hier neu abgeglichen und der Stand erhöht.
 
 **[Gerät folgt]** heißt: Die Regel ist entschieden, das Gerät kennt sie noch
-nicht. Zurzeit gilt das für keine. Beim Tippen und Prüfen haben App und
-Gerät seit V26.12.10 dieselben Regeln, empfangen kann ORA seit V26.12.13. Befunde zur Firmware stehen in Abschnitt 9.
+nicht. Zurzeit gilt das nur für den Rückweg (7.5). Beim Tippen und Prüfen
+haben App und Gerät seit V26.12.10 dieselben Regeln, empfangen kann ORA seit
+V26.12.13. Befunde zur Firmware stehen in Abschnitt 9.
 
 ---
 
@@ -317,6 +318,30 @@ http://192.168.4.1/empfang#<Datensatz>
 Auffüllzeichen** (RFC 4648 §5). Es steht hinter dem `#`, damit es nicht in
 Server-Protokollen landet und keine Längengrenze für Anfragen trifft; die
 Seite auf ORA liest es selbst aus und schickt es an die Firmware.
+
+### 7.5 Rückweg: Roadbook von ORA holen **[Gerät folgt]**
+
+Solange am Gerät `VERBINDEN` offen ist, gibt ORA sein Roadbook heraus. Der
+Weg führt über eine Datei, weil das iPhone einer Seite keinen Zugriff auf die
+abgelegte App gibt.
+
+| Adresse | Antwort |
+|---|---|
+| `http://192.168.4.1/holen` | Seite für das Handy: Name, Zahl der Prüfungen und Wegpunkte, Taste „Auf dem Handy sichern“ |
+| `http://192.168.4.1/roadbook` | Die Datei selbst: Inhalt nach 7.1, Name nach 7.3, `Content-Type: text/plain; charset=utf-8`, `Content-Disposition: attachment` |
+
+- **Was hinausgeht, muss die App annehmen** (7.2). Und: Was ORA übernommen
+  hat, gibt es unverändert wieder aus, bis auf `geaendert`; das Gerät hat
+  keine Uhr, das Feld fehlt.
+- Ausgegeben werden die zählenden Wegpunkte (6.3), `strecke` als ganze Meter
+  oder `null`, wenn nicht getippt.
+- **Name:** der des geladenen Roadbooks. Ist es am Gerät eingetippt und hat
+  keinen, heißt es `Vom Gerät`.
+- **Kein Roadbook heraus** gibt es, wenn eine Strecke rot ist oder nichts
+  eingetragen: `/holen` sagt dann „Erst Prüfung *p* am Gerät berichtigen.“
+  bzw. „ORA ist leer.“, `/roadbook` antwortet mit 409 und demselben Satz.
+- Am Gerät ändert das Holen nichts, auch nicht den Merker „seit der letzten
+  Übertragung geändert“.
 
 ## 8. Testfälle
 
