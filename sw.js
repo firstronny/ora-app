@@ -1,16 +1,29 @@
 // Damit die App ohne Internet laeuft: Beim ersten Oeffnen legt sie alle ihre
 // Dateien im Handy ab und nimmt sie danach von dort. STAND aendert sich mit
-// dem Inhalt (python stand.py), daran merkt das Handy eine neue Fassung. Sie
-// gilt ab dem naechsten Oeffnen.
-const STAND = '7cb1faedafcc';
+// dem Inhalt (python stand.py), daran merkt das Handy eine neue Fassung.
+const STAND = '146d05d0e0c5';
+const DATUM = '2026-12-25';
+const SUMME = 'b4d0a70bd62adab362566b2345e995a4acbc66c1663286272e2474a20f1c6042';     // aller Dateien hintereinander, in dieser Reihenfolge
 const DATEIEN = ['./', 'app.css', 'app.js', 'regeln.js', 'speicher.js', 'manifest.webmanifest',
   'symbole/ora-180.png', 'symbole/ora-192.png', 'symbole/ora-512.png', 'symbole/ora-512-rand.png'];
-const LAGER = `ora-app-${STAND}`;
+const LAGER = `ora-app-${DATUM}-${STAND}`;
+
+// Holt alle Dateien und legt sie nur ab, wenn sie zusammengehoeren: Kurz nach
+// dem Veroeffentlichen kann der Server noch einzelne alte liefern. Passt die
+// Summe nicht, bleibt die bisherige Fassung, und das naechste Oeffnen
+// versucht es wieder.
+async function einlagern() {
+  const antworten = await Promise.all(DATEIEN.map((d) => fetch(`${d}?${STAND}`, { cache: 'reload' })));
+  if (!antworten.every((a) => a.ok)) throw new Error('Datei fehlt');
+  const bytes = await new Blob(await Promise.all(antworten.map((a) => a.clone().arrayBuffer()))).arrayBuffer();
+  const summe = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  if (summe !== SUMME) throw new Error('gemischte Fassungen');
+  const lager = await caches.open(LAGER);
+  await Promise.all(DATEIEN.map((d, i) => lager.put(d, antworten[i])));
+}
 
 self.addEventListener('install', (e) => {
-  // reload: am Zwischenspeicher des Browsers vorbei, sonst mischen sich Staende.
-  e.waitUntil(caches.open(LAGER).then((l) => l.addAll(DATEIEN.map((d) => new Request(d, { cache: 'reload' }))))
-    .then(() => self.skipWaiting()));
+  e.waitUntil(einlagern().then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((alle) => Promise.all(alle.filter((n) => n.startsWith('ora-app-') && n !== LAGER).map((n) => caches.delete(n))))

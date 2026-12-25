@@ -4,6 +4,17 @@
 // nichts.
 const VOR = 'ora.roadbook.';
 
+// Laesst dieser Browser ueberhaupt etwas speichern? Ein voller Speicher
+// zaehlt als ja: Was da ist, soll man sehen und loeschen koennen.
+export function geht() {
+  try {
+    if (localStorage.length > 0) return true;
+    localStorage.setItem('ora.probe', '1');
+    localStorage.removeItem('ora.probe');
+    return true;
+  } catch { return false; }
+}
+
 function holen(schluessel) {
   try {
     const rb = JSON.parse(localStorage.getItem(schluessel));

@@ -1,0 +1,240 @@
+// Bedient die App in einem Rahmen, wie ein Mensch es taete, und misst jeden
+// Schirm in mehreren Groessen. Nur auf dem eigenen Rechner: Der Test loescht
+// alle Roadbooks dieser Adresse.
+const aus = document.getElementById('ergebnis');
+const rahmen = document.getElementById('app');
+const fehler = [];
+let anzahl = 0;
+let wo = '';
+const w = () => rahmen.contentWindow;
+const d = () => rahmen.contentDocument;
+const warte = (ms) => new Promise((r) => { setTimeout(r, ms); });
+const text = (x) => JSON.stringify(x);
+const gleich = (was, ist, soll) => { anzahl++; if (text(ist) !== text(soll)) fehler.push(`${wo}: ${was}\n  soll ${text(soll)}\n  ist  ${text(ist)}`); };
+const wahr = (was, x) => gleich(was, Boolean(x), true);
+
+const finde = (t) => {
+  const boden = d().querySelector('dialog') ?? d();
+  const alle = [...boden.querySelectorAll('button, a')];
+  return alle.find((b) => b.textContent.trim() === t || b.getAttribute('aria-label') === t)
+    ?? alle.find((b) => b.textContent.trim().startsWith(t) || (b.getAttribute('aria-label') ?? '').startsWith(t));
+};
+async function tippe(...namen) {
+  for (const t of namen) {
+    const b = finde(t);
+    if (!b) throw new Error(`"${t}" fehlt auf ${w().location.hash}`);
+    if (b.disabled) throw new Error(`"${t}" ist gesperrt auf ${w().location.hash}`);
+    b.click();
+    await warte(0);
+    for (let i = 0; i < 50 && d().getElementById('app').inert; i++) await warte(10);   // Schirmwechsel
+  }
+  await warte(30);
+}
+const gesperrt = (t) => finde(t)?.disabled;
+const ziffern = (s) => tippe(...[...s].map((z) => (z === ',' ? (finde('Komma') ? 'Komma' : 'Doppelpunkt') : z === ':' ? 'Doppelpunkt' : z)));
+const ueberschrift = () => d().querySelector('main h1')?.textContent;
+const blatt = () => d().querySelector('dialog h2')?.textContent;
+const rbs = () => Object.keys(localStorage).filter((k) => k.startsWith('ora.roadbook.')).map((k) => JSON.parse(localStorage.getItem(k)));
+const wps = (nr) => rbs()[0].pruefungen[nr - 1].wegpunkte;
+
+async function oeffne(hash = '') {
+  rahmen.src = 'about:blank';
+  await new Promise((r) => { rahmen.onload = r; });
+  rahmen.src = `../${hash}`;
+  await new Promise((r) => { rahmen.onload = r; });
+  for (let i = 0; i < 50 && !d().querySelector('main'); i++) await warte(20);
+}
+const leeren = () => Object.keys(localStorage).forEach((k) => localStorage.removeItem(k));
+function ablegen(id, name, pruefungen, modus = 'abA') {
+  const voll = Array.from({ length: 8 }, (_, i) => {
+    let bisher = 0;
+    return { modus, wegpunkte: (pruefungen[i] ?? []).map(([zeit, strecke]) => {
+      bisher = strecke ?? bisher;
+      return { zeit, strecke: bisher, zeitGetippt: true, streckeGetippt: strecke !== undefined };
+    }) };
+  });
+  localStorage.setItem(`ora.roadbook.${id}`, text({ id, name, geaendert: new Date().toISOString(), pruefungen: voll }));
+}
+async function waehleDatei(inhalt) {
+  const alt = w().HTMLInputElement.prototype.click;
+  w().HTMLInputElement.prototype.click = function klick() {
+    const t = new (w().DataTransfer)();
+    t.items.add(new (w().File)([inhalt], 'x.ora.txt', { type: 'text/plain' }));
+    this.files = t.files;
+    this.dispatchEvent(new (w().Event)('change'));
+  };
+  await tippe('Datei öffnen');
+  w().HTMLInputElement.prototype.click = alt;
+  await warte(50);
+}
+async function name(n, extra = {}) {
+  const e = d().getElementById('name');
+  e.value = n;
+  e.dispatchEvent(new (w().InputEvent)('input', extra));
+  await warte(0);
+  return e.value;
+}
+
+const ablauf = {
+  async 'Anlegen und Name'() {
+    leeren(); await oeffne();
+    wahr('Erster Start erklärt', ueberschrift().startsWith('Roadbook am Handy'));
+    await tippe('Erstes Roadbook anlegen');
+    wahr('ohne Name gesperrt', gesperrt('Anlegen'));
+    await name('   '); wahr('nur Leerzeichen gesperrt', gesperrt('Anlegen'));
+    gleich('Zeichen gesäubert', await name('Rallye „Süd“ – Tag 1🚗'), 'Rallye "Süd" - Tag 1');
+    await name('Tag', { isComposing: true }); gleich('beim Zusammensetzen frei', gesperrt('Anlegen'), false);
+    await name(' Ötztal  Tag 1 '); await tippe('Anlegen');
+    gleich('Name', ueberschrift(), 'Ötztal Tag 1');
+    wahr('leer nicht zu senden', gesperrt('An ORA senden'));
+    await tippe('Roadbooks', 'Neues Roadbook'); await name('Ötztal Tag 1');
+    wahr('doppelter Name gesperrt', gesperrt('Anlegen'));
+    await tippe('Roadbooks'); gleich('genau eins', rbs().length, 1);
+  },
+  async 'Eintragen bis Z'() {
+    leeren(); ablegen('a', 'Voll', []); await oeffne('#/r/a/1');
+    await tippe('Wegpunkt B eintragen');
+    for (let i = 0; i < 25; i++) {
+      await ziffern(`${i + 1}00`); await tippe('Strecke'); await ziffern(`${i + 1},`);
+      if (i < 24) await tippe('Weiter');
+    }
+    wahr('hinter Z geht es nicht weiter', gesperrt('Weiter'));
+    await tippe('Fertig');
+    gleich('25 Wegpunkte', [wps(1).length, wps(1)[24].zeit, wps(1)[24].strecke], [25, 1500000, 25000]);
+    gleich('kein 26.', finde('Wegpunkt [') ?? finde('Wegpunkt A') ?? null, null);
+    await tippe('Wegpunkt Z ändern', 'Entfernen'); gleich('24', wps(1).length, 24);
+    await tippe('Rückgängig'); gleich('wieder 25', wps(1).length, 25);
+    await tippe('Wegpunkt B ändern', 'Entfernen'); gleich('aufgerückt', wps(1)[0].zeit, 120000);
+    await tippe('Rückgängig', 'Prüfung leeren'); gleich('geleert', wps(1).length, 0);
+    await tippe('Rückgängig'); gleich('zurückgeholt', wps(1).length, 25);
+    await tippe('Roadbook'); gleich('Zeile im Roadbook', finde('P1').textContent.includes('25 Wegpunkte'), true);
+  },
+  async 'Abschnitt, C und Tastatur'() {
+    leeren(); ablegen('a', 'Eins', [[[300000, 5000]]]); await oeffne('#/r/a/1/C');
+    await tippe('Abschnitt'); await ziffern('700'); await tippe('Strecke'); await ziffern('2,5');
+    gleich('ab A gespeichert', [wps(1)[1].zeit, wps(1)[1].strecke], [720000, 7500]);
+    await ziffern('678'); gleich('vierte Nachkommastelle stumm', wps(1)[1].strecke, 7567 + 0);
+    await tippe('Feld leeren'); gleich('Strecke geerbt', [wps(1)[1].strecke, wps(1)[1].streckeGetippt], [5000, false]);
+    await tippe('Ab A', 'Zeit');
+    for (const key of ['Backspace', '1', '2', ':', '3', '0', '.', '5']) d().dispatchEvent(new (w().KeyboardEvent)('keydown', { key, bubbles: true }));
+    gleich('Tastatur am PC', wps(1)[1].zeit, 750500);
+    const vorher = wps(1)[1].zeit;
+    d().dispatchEvent(new (w().KeyboardEvent)('keydown', { key: '7', ctrlKey: true, bubbles: true }));
+    gleich('Strg+7 zählt nicht', wps(1)[1].zeit, vorher);
+  },
+  async 'Rot sperrt'() {
+    leeren(); ablegen('a', 'Rot', [[[300000, 5000], [720000, 10000], [900000, 12000]]]); await oeffne('#/r/a/1/C');
+    await tippe('Strecke'); await ziffern('4,');
+    wahr('Fertig gesperrt', gesperrt('Fertig')); wahr('Weiter gesperrt', gesperrt('Weiter'));
+    wahr('Meldung', d().querySelector('main').textContent.includes('nicht größer als B'));
+    await tippe('Zurück zu Wegpunkt B', 'Fertig');
+    wahr('neuer Wegpunkt gesperrt', gesperrt('Erst Wegpunkt C berichtigen'));
+    await tippe('Roadbook'); wahr('Senden gesperrt', gesperrt('An ORA senden'));
+    await tippe('Mehr zu'); wahr('Teilen gesperrt', gesperrt('Teilen')); await tippe('Schließen');
+    w().location.hash = '#/r/a/senden'; await warte(50); gleich('auch nicht auf Umwegen', ueberschrift(), 'Meine Roadbooks');
+    await oeffne('#/r/a/1/C'); await tippe('Strecke', 'Feld leeren', 'Zeit', 'Feld leeren');
+    wahr('geleert in der Mitte ist rot', d().querySelector('.feld.falsch'));
+  },
+  async 'Doppeltipp'() {
+    leeren(); ablegen('a', 'Doppelt', [[[60000], [120000], [180000]]]); await oeffne('#/r/a');
+    await tippe('P1', 'Wegpunkt C ändern');
+    const b = finde('Entfernen'); b.click(); b.click(); await warte(200);
+    gleich('nur einer weg', wps(1).length, 2); gleich('nur einen Schirm zurück', w().location.hash, '#/r/a/1');
+    await tippe('Wegpunkt B ändern'); const f = finde('Fertig'); f.click(); f.click(); await warte(200);
+    gleich('Fertig zweimal', w().location.hash, '#/r/a/1');
+  },
+  async 'Datei hin und zurück'() {
+    leeren(); ablegen('a', 'Ä/ö: "Tag" 1', [[[45500, 780], [90200], [285000, 12345]], [], [[60000]]], 'abschnitt'); await oeffne();
+    let datei = null; let art = '';
+    w().navigator.canShare = () => true; w().navigator.share = async (x) => { [datei] = x.files; art = Object.keys(x).join(); };
+    await tippe('Mehr zu', 'Teilen'); await warte(30);
+    gleich('Datei', [datei.name, datei.type, art], ['Ä-ö- -Tag- 1.ora.txt', 'text/plain', 'files']);
+    const inhalt = await datei.text(); const vorher = rbs()[0].pruefungen;
+    await waehleDatei('Unsinn'); gleich('Unsinn', blatt(), 'Nicht geöffnet'); await tippe('Schließen');
+    await waehleDatei(inhalt.replace('"format": 1', '"format": 9')); wahr('neueres Format', d().querySelector('dialog').textContent.includes('neueren Fassung')); await tippe('Schließen');
+    await waehleDatei(inhalt); gleich('Rückfrage', blatt(), 'Dieses Roadbook gibt es schon'); await tippe('Abbrechen'); gleich('noch eins', rbs().length, 1);
+    await waehleDatei(inhalt); await tippe('Beide behalten'); gleich('zwei', rbs().map((r) => r.name).sort(), ['Ä/ö: "Tag" 1', 'Ä/ö: "Tag" 1 (2)']);
+    gleich('Inhalt gleich', rbs().map((r) => r.pruefungen), [vorher, vorher]);
+    leeren(); await oeffne(); await waehleDatei(`\ufeff${inhalt}`); gleich('mit Kennung am Anfang', rbs().length, 1);
+  },
+  async 'Menü'() {
+    leeren(); ablegen('a', 'Eins', [[[60000]]]); await oeffne();
+    await tippe('Mehr zu', 'Kopieren'); await name('Zwei'); await tippe('Übernehmen'); gleich('Kopie', rbs().map((r) => r.name).sort(), ['Eins', 'Zwei']);
+    await tippe('Mehr zu Zwei', 'Umbenennen'); await name('Eins'); wahr('Name vergeben', gesperrt('Übernehmen')); await name('Drei'); await tippe('Übernehmen');
+    await tippe('Mehr zu Drei', 'Löschen', 'Behalten'); gleich('behalten', rbs().length, 2);
+    await tippe('Drei', 'Mehr zu', 'Löschen', 'Löschen'); await warte(100);
+    gleich('gelöscht', rbs().map((r) => r.name), ['Eins']); gleich('in der Übersicht', ueberschrift(), 'Meine Roadbooks');
+    await tippe('Hilfe'); wahr('Schreibweisen', d().querySelector('main').textContent.includes('So wird getippt')); await tippe('Roadbooks');
+  },
+  async 'Senden'() {
+    leeren(); ablegen('a', 'Öß °ÿ >?~', [[[45500, 780], [90200]], [], [], [], [], [], [], [[59999900, 999999]]]); await oeffne('#/r/a');
+    await tippe('An ORA senden');
+    const a = finde('An ORA senden'); const [adresse, paket] = a.href.split('#');
+    gleich('Adresse', [adresse, a.target, /^[\w-]+$/.test(paket)], ['http://192.168.4.1/empfang', '_blank', true]);
+    const x = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(paket.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))));
+    gleich('Inhalt', [x.name, x.pruefungen[0].wegpunkte, x.pruefungen[7].wegpunkte], ['Öß °ÿ >?~', [{ zeit: 45500, strecke: 780 }, { zeit: 90200, strecke: null }], [{ zeit: 59999900, strecke: 999999 }]]);
+  },
+  async 'Von ORA holen'() {
+    leeren(); await oeffne();
+    if (!finde('Von ORA holen')) return;                // noch ausgeschaltet, siehe HOLEN in app.js
+    await tippe('Von ORA holen'); gleich('Schirm', ueberschrift(), 'Von ORA holen');
+    const a = finde('ORA-Seite öffnen'); gleich('Adresse', [a.href, a.target], ['http://192.168.4.1/holen', '_blank']);
+    // So kommt die Datei vom Geraet: ohne "geaendert", ohne Zeilenumbrueche.
+    await waehleDatei(text({ format: 1, name: 'Vom Gerät', pruefungen: Array.from({ length: 8 }, () => ({ modus: 'abA', wegpunkte: [{ zeit: 60000, strecke: null }] })) }));
+    gleich('hereingeholt', [ueberschrift(), rbs().length], ['Vom Gerät', 1]);
+  },
+  async 'Speicher und falsche Orte'() {
+    leeren(); ablegen('a', 'Eins', [[[60000]]]); localStorage.setItem('ora.roadbook.kaputt', '{"x":'); await oeffne();
+    gleich('Beschädigtes stört nicht', d().querySelectorAll('.karte').length, 1);
+    for (const h of ['#/r/gibtsnicht', '#/r/a/9', '#/r/a/1/Q', '#/r/a/1/A', '#/r/a/x', '#/quatsch', '#/r/gibtsnicht/senden']) { await oeffne(h); gleich(h, ueberschrift(), 'Meine Roadbooks'); }
+    await oeffne('#/r/a/1/B'); const alt = w().Storage.prototype.setItem;
+    w().Storage.prototype.setItem = () => { throw new Error('voll'); };
+    await tippe('Entfernen'); gleich('Meldung bleibt', blatt(), 'Nicht gespeichert'); w().Storage.prototype.setItem = alt; await tippe('Schließen');
+    gleich('nichts verloren', JSON.parse(localStorage.getItem('ora.roadbook.a')).pruefungen[0].wegpunkte.length, 1);
+  },
+  async 'Schirme vermessen'() {
+    const lang = Array.from({ length: 25 }, (_, i) => [58000000 + i * 79900, 100000 + i * 37499]);
+    const falsch = [[59000000, 5000], [59100000, 4000], [59200000]];
+    const groessen = [[320, 568], [360, 640], [390, 844], [430, 932], [768, 1024], [844, 390]];
+    for (const modus of ['abA', 'abschnitt']) {
+      leeren(); ablegen('a', 'WWWWWWWWWWWWWWWWWWWWWWWW', [lang, falsch], modus); ablegen('b', 'Ennstal-Classic Tag 2', [lang, lang, lang]);
+      const schirme = { Übersicht: [''], Hilfe: ['#/hilfe'], Neu: ['#/neu'], Roadbook: ['#/r/a'], 'Roadbook frei': ['#/r/b'], 'Prüfung lang': ['#/r/a/1'], 'Prüfung rot': ['#/r/a/2'], 'Prüfung leer': ['#/r/a/3'],
+        'Wegpunkt Z': ['#/r/a/1/Z'], 'Wegpunkt rot': ['#/r/a/2/C'], Senden: ['#/r/b/senden'], Menü: ['#/r/b', 'Mehr zu'], Löschen: ['#/r/a', 'Mehr zu', 'Löschen'], Umbenennen: ['#/r/a', 'Mehr zu', 'Umbenennen'], Holen: ['#/holen'] };
+      for (const [n, [hash, ...weg]] of Object.entries(schirme)) {
+        await oeffne(hash); if (weg.length) await tippe(...weg);
+        for (const [b, h] of groessen) {
+          rahmen.width = b; rahmen.height = h; await warte(20); wo = `${n} ${modus} ${b}x${h}`;
+          const boden = d().querySelector('dialog') ?? d().querySelector('main');
+          wahr('rollt nicht seitlich', d().documentElement.scrollWidth <= b);
+          for (const e of boden.querySelectorAll('*')) {
+            if (e.closest('svg') || !e.getClientRects().length) continue;
+            const r = e.getBoundingClientRect(); const was = `${e.tagName.toLowerCase()}.${e.className} "${e.textContent.trim().slice(0, 24)}"`;
+            if (r.right > b + 1 || r.left < -1) wahr(`${was} ragt hinaus (${Math.round(r.left)}..${Math.round(r.right)})`, false);
+            if (/^(BUTTON|A)$/.test(e.tagName) && (r.width < 40 || r.height < 40)) wahr(`${was} nur ${Math.round(r.width)}x${Math.round(r.height)}`, false);
+            if (e.tagName !== 'INPUT' && e.scrollWidth > e.clientWidth + 1 && e.clientWidth && getComputedStyle(e).display !== 'inline') wahr(`${was} läuft über (${e.scrollWidth} in ${e.clientWidth})`, false);
+          }
+          // Nebeneinander stehende Texte duerfen sich nicht ueberdecken.
+          for (const z of boden.querySelectorAll('.zeile, .feld, .schnitt, .summe, header')) {
+            const k = [...z.children].filter((e) => !e.matches('svg')).map((e) => { const g = d().createRange(); g.selectNodeContents(e); return [g.getBoundingClientRect(), e]; }).filter(([r]) => r.width);
+            for (let i = 1; i < k.length; i++) if (k[i][0].left < k[i - 1][0].right - 1 && k[i][0].top < k[i - 1][0].bottom - 1 && k[i][0].bottom > k[i - 1][0].top + 1) wahr(`"${k[i - 1][1].textContent}" stößt an "${k[i][1].textContent}"`, false);
+          }
+          if (n.startsWith('Wegpunkt')) wahr('Ziffernfeld ganz zu sehen', d().querySelector('nav').getBoundingClientRect().bottom <= h + 1);
+        }
+        rahmen.width = 390; rahmen.height = 844;
+      }
+    }
+  },
+};
+
+if (!['localhost', '127.0.0.1'].includes(location.hostname)) aus.textContent = 'Läuft nur auf dem eigenen Rechner: Der Test löscht alle Roadbooks dieser Adresse.';
+else {
+  for (const r of await navigator.serviceWorker?.getRegistrations() ?? []) await r.unregister();
+  for (const n of await caches.keys()) await caches.delete(n);
+  for (const [n, f] of Object.entries(ablauf)) {
+    wo = n; aus.textContent = `läuft … ${n}`;
+    try { await f(); } catch (e) { anzahl++; fehler.push(`${wo}: ${e.message}`); }
+  }
+  leeren();
+  document.title = fehler.length ? `${fehler.length} Fehler` : 'alles richtig';
+  aus.textContent = `${anzahl} geprüft, ${fehler.length} Fehler\n\n${fehler.join('\n')}`;
+}

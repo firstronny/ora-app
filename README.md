@@ -32,12 +32,18 @@ Kein Baukasten, kein Übersetzungsschritt: Was hier liegt, läuft so im Browser.
 python -m http.server 8137 --bind 127.0.0.1
 ```
 
-Die App liegt dann auf `http://localhost:8137/`, die Prüfung der Regeln auf
-`http://localhost:8137/test/`. Dort muss „0 Fehler“ stehen.
+Die App liegt dann auf `http://localhost:8137/`. Zwei Prüfungen, bei beiden
+muss am Ende „0 Fehler“ stehen:
+
+- `http://localhost:8137/test/` prüft die Regeln gegen `testfaelle.json`.
+- `http://localhost:8137/test/bedienung.html` bedient die App selbst und
+  vermisst jeden Schirm in sechs Größen, rund 20 Sekunden. Läuft nur auf dem
+  eigenen Rechner, denn es löscht alle Roadbooks dieser Adresse.
 
 ## Nach jeder Änderung
 
-1. Prüfung der Regeln ansehen.
+1. Beide Prüfungen ansehen.
 2. `python stand.py`. Ohne das behalten Handys die alte Fassung.
 3. Nach dem Veröffentlichen holt sich ein Handy die neue Fassung beim
-   nächsten Öffnen mit Internet und zeigt sie beim übernächsten.
+   nächsten Öffnen mit Internet und wechselt, sobald „Meine Roadbooks“ offen
+   ist. Welche läuft, steht ganz unten in der Hilfe.

@@ -56,10 +56,15 @@ function datumText(iso) {
 // Der Ort steht hinter dem #, damit die Zurueck-Geste von Android dasselbe
 // tut wie der Pfeil oben links.
 
+// Rueckweg (REGELWERK 7.5). Erst einschalten, wenn das Geraet es kann.
+const HOLEN = false;
+
 const wurzel = document.getElementById('app');
 const rollstand = {};
 let leiste = null;       // { ort, text, zurueck } - "Rueckgaengig" unten
 let tastatur = null;     // Tastatur am PC, nur auf dem Wegpunkt-Schirm
+let sperre = 0;
+let neueFassung = false; // liegt bereit, wird in der Uebersicht uebernommen
 const ort = () => location.hash || '#/';
 const tiefe = () => history.state?.tiefe ?? 0;
 
@@ -80,6 +85,8 @@ function ersetze(ziel) {
 function hinauf(ziel) {
   if (tiefe() === 0) { ersetze(ziel); return; }
   wurzel.inert = true;
+  clearTimeout(sperre);
+  sperre = setTimeout(() => { wurzel.inert = false; }, 1000);   // falls der Wechsel ausbleibt
   for (const d of document.querySelectorAll('dialog')) d.remove();
   tastatur = null;
   history.back();
@@ -93,6 +100,7 @@ function zeichnen() {
   let schirm = null;
   if (was === 'neu') schirm = neuesRoadbook();
   else if (was === 'hilfe') schirm = hilfe();
+  else if (was === 'holen' && HOLEN) schirm = holen();
   else if (was === 'r') {
     const rb = S.lesen(id);
     const k = Number(nr) - 1;
@@ -103,6 +111,7 @@ function zeichnen() {
   }
   if (!schirm) {
     if (ort() !== '#/') { ersetze('#/'); return; }
+    if (neueFassung) { location.reload(); return; }
     schirm = roadbooks();
   }
   wurzel.replaceChildren(schirm);
@@ -289,8 +298,9 @@ function annehmen(text) {
 // der Hinweis vor dem ersten Roadbook und nicht erst danach.
 
 let angebot = null;
-addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); angebot = e; if (ort() === '#/') zeichnen(); });
-addEventListener('appinstalled', () => { angebot = null; if (ort() === '#/') zeichnen(); });
+const auffrischenWennRuhig = () => { if (ort() === '#/' && !document.querySelector('dialog')) zeichnen(); };
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); angebot = e; auffrischenWennRuhig(); });
+addEventListener('appinstalled', () => { angebot = null; auffrischenWennRuhig(); });
 
 function installieren() {
   const istApp = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
@@ -315,8 +325,11 @@ function roadbooks() {
       h('button', { type: 'button', class: 'haupt', onclick: () => gehe(`#/r/${rb.id}`) },
         h('b', null, rb.name), h('small', null, inhaltText(rb)), h('small', null, `geändert ${datumText(rb.geaendert)}`)),
       h('button', { type: 'button', class: 'eck', 'aria-label': `Mehr zu ${rb.name}`, onclick: () => menue(rb) }, punkte())))),
-    h('footer', null, taste('Neues Roadbook', () => gehe('#/neu')), taste('Datei öffnen', dateiOeffnen, 'rahmen')));
+    h('footer', null, taste('Neues Roadbook', () => gehe('#/neu')), hereinholen()));
 }
+
+const hereinholen = () => h('div', { class: 'paar' }, taste('Datei öffnen', dateiOeffnen, 'rahmen'),
+  HOLEN && taste('Von ORA holen', () => gehe('#/holen'), 'rahmen'));
 
 // Zeichnungen, 150 x 105
 const GERAET = '<rect x="2" y="2" width="146" height="101" rx="12" fill="#2a2f36" stroke="#4a525c" stroke-width="2"/><rect x="12" y="12" width="126" height="81" rx="3" fill="#000"/>';
@@ -344,12 +357,23 @@ function hilfe(erster) {
       schritt(GERAET + QR, '2. Verbinden', 'Am ORA auf GERÄT und bei VERBINDEN auf QR-CODE tippen, dann den Code mit der Handykamera scannen.'),
       schritt(GERAET + HAKEN, '3. Senden', 'In der App auf „An ORA senden“ tippen und am Gerät bestätigen.')),
     erster
-      ? h('footer', null, taste('Erstes Roadbook anlegen', () => gehe('#/neu')), taste('Datei öffnen', dateiOeffnen, 'rahmen'))
+      ? h('footer', null, taste('Erstes Roadbook anlegen', () => gehe('#/neu')), hereinholen())
       : h('section', { class: 'schreibweisen' }, h('h2', null, 'So wird getippt'),
         h('dl', null, [['111', '1:11'], ['82', '1:22, also 82 Sekunden'], ['1:10,5', '1:10,5 mit Zehntel'], ['155', '155 m'], ['0,78', '780 m']]
           .map(([a, b]) => h('div', null, h('dt', null, a), h('dd', null, b)))),
         h('h2', null, 'Sichern und weitergeben'),
-        h('p', null, 'Die Roadbooks liegen nur auf diesem Handy. „Teilen“ hinter den drei Punkten macht eine Datei daraus, für den Beifahrer oder als Sicherung.')));
+        h('p', null, 'Die Roadbooks liegen nur auf diesem Handy. „Teilen“ hinter den drei Punkten macht eine Datei daraus, für den Beifahrer oder als Sicherung.'),
+        fassung()));
+}
+
+// Welche Fassung laeuft, fuer Rueckfragen. Steht im Namen des Lagers (sw.js).
+function fassung() {
+  const zeile = h('p', { class: 'fassung' });
+  globalThis.caches?.keys().then((namen) => {
+    const m = namen.map((n) => /^ora-app-(\d+)-(\d+)-(\d+)-(\w{4})/.exec(n)).filter(Boolean).pop();
+    if (m) zeile.textContent = `App vom ${Number(m[3])}.${Number(m[2])}.${m[1]}, Stand ${m[4]}`;
+  }).catch(() => {});
+  return zeile;
 }
 
 function neuesRoadbook() {
@@ -380,25 +404,45 @@ function roadbook(rb) {
     h('footer', null, grund && h('p', { class: 'grund' }, grund), taste('An ORA senden', () => gehe(`#/r/${rb.id}/senden`), '', { disabled: Boolean(grund) })));
 }
 
+// Verbinden geht beim Senden und beim Holen gleich.
+const schritt = (titel, text) => h('li', null, h('div', null, h('h2', null, titel), h('p', null, text)));
+const VERBINDEN = [
+  schritt.bind(null, '1. QR-Code zeigen', 'Am ORA auf GERÄT tippen, dann bei VERBINDEN auf QR-CODE.'),
+  schritt.bind(null, '2. Mit der Handykamera scannen', 'Die Meldung antippen und mit dem WLAN verbinden. „Kein Internet“ ist dabei richtig, verbunden bleiben.'),
+];
+const NOTHILFE = 'Öffnet sich die Seite nicht? Nachsehen, ob das Handy noch im WLAN ORA-… ist, und die mobilen Daten kurz ausschalten.';
+
 // Gesendet wird, indem die Seite auf ORA geoeffnet wird; das Roadbook steckt
 // im Link. Direkt schicken geht nicht: Browser sperren Anfragen von https an
 // http. Darum ist die Taste ein echter Verweis. In einem eigenen Fenster,
 // damit die App dahinter stehen bleibt.
 function senden(rb) {
   if (R.hindernis(rb)) return null;
-  const schritt = (titel, text) => h('li', null, h('div', null, h('h2', null, titel), h('p', null, text)));
   return h('main', { class: 'senden' },
     kopf(zurueckTaste('Roadbook', `#/r/${rb.id}`)),
     h('h1', null, 'An ORA senden'),
     h('p', { class: 'was' }, rb.name),
     bild('zeichnung', 150, 105, GERAET + QR),
-    h('ol', null,
-      schritt('1. QR-Code zeigen', 'Am ORA auf GERÄT tippen, dann bei VERBINDEN auf QR-CODE.'),
-      schritt('2. Mit der Handykamera scannen', 'Die Meldung antippen und mit dem WLAN verbinden. „Kein Internet“ ist dabei richtig, verbunden bleiben.'),
-      schritt('3. Hierher zurück und senden', 'ORA fragt dann am Gerät noch einmal nach.')),
+    h('ol', null, VERBINDEN.map((f) => f()), schritt('3. Hierher zurück und senden', 'ORA fragt dann am Gerät noch einmal nach.')),
     h('footer', null,
       h('a', { class: 'taste', href: R.oraLink(rb), target: '_blank', rel: 'noopener' }, 'An ORA senden'),
-      h('p', { class: 'grund' }, 'Öffnet sich die Seite nicht? Nachsehen, ob das Handy noch im WLAN ORA-… ist, und die mobilen Daten kurz ausschalten.')));
+      h('p', { class: 'grund' }, NOTHILFE)));
+}
+
+// Der Rueckweg laeuft ueber eine Datei: Eine Seite von ORA kommt auf dem
+// iPhone nicht an den Speicher der abgelegten App.
+function holen() {
+  return h('main', { class: 'senden' },
+    kopf(zurueckTaste('Roadbooks', '#/')),
+    h('h1', null, 'Von ORA holen'),
+    h('p', null, 'Holt das Roadbook, das gerade auf dem Gerät ist, samt allem, was dort eingetippt wurde.'),
+    h('ol', null, VERBINDEN.map((f) => f()),
+      schritt('3. Sichern', 'Hier auf „ORA-Seite öffnen“ tippen und dort auf „Auf dem Handy sichern“.'),
+      schritt('4. Öffnen', 'Zurück in die App, auf „Datei öffnen“ tippen und die Datei wählen. Sie liegt meist unter Downloads.')),
+    h('footer', null,
+      h('a', { class: 'taste', href: R.ORA_HOLEN, target: '_blank', rel: 'noopener' }, 'ORA-Seite öffnen'),
+      taste('Datei öffnen', dateiOeffnen, 'rahmen'),
+      h('p', { class: 'grund' }, NOTHILFE)));
 }
 
 function pruefung(rb, k) {
@@ -493,7 +537,7 @@ function wegpunkt(rb, k, i) {
       const t = felder[f];
       const text = f === 'zeit' ? R.zeitText : R.streckeText;
       const teil = text(Math.max(0, w[f] - v[f]));
-      const rot = neu ? null : R.meldung(pr, i, f);
+      const rot = i >= pr.wegpunkte.length ? null : R.meldung(pr, i, f);
       t.titel.textContent = `${f === 'zeit' ? 'Zeit' : 'Strecke'} ${jeAbschnitt ? 'im Abschnitt' : 'ab A'}`;
       t.wert.textContent = jeAbschnitt ? teil : text(w[f]);
       t.unter.textContent = rot ?? (jeAbschnitt ? `ab A ${text(w[f])}` : `Abschnitt ${teil}`);
@@ -537,11 +581,31 @@ function wegpunkt(rb, k, i) {
 // --- Los -------------------------------------------------------------------
 
 history.scrollRestoration = 'manual';
+// inert haelt Finger ab, aber nicht jede Bedienhilfe. Siehe hinauf().
+for (const art of ['click', 'pointerdown']) {
+  wurzel.addEventListener(art, (e) => { if (wurzel.inert) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+}
 addEventListener('popstate', () => { zeichnen(); scrollTo(0, rollstand[ort()] ?? 0); });
-addEventListener('storage', () => { if (!document.querySelector('dialog')) zeichnen(); });
+// Ein zweites Fenster hat etwas geaendert.
+addEventListener('storage', (e) => { if (e.key !== 'ora.probe' && !document.querySelector('dialog')) zeichnen(); });
 addEventListener('keydown', (e) => {
   if (tastatur && !e.ctrlKey && !e.metaKey && !e.altKey && !document.querySelector('dialog')) tastatur(e);
 });
 navigator.storage?.persist?.();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
-zeichnen();
+
+// Eine neue Fassung holt sich das Handy im Hintergrund. Gewechselt wird nur in
+// der Uebersicht, nie mitten im Eintragen.
+if ('serviceWorker' in navigator) {
+  const sw = navigator.serviceWorker;
+  const erneuert = Boolean(sw.controller);     // beim allerersten Mal ist nichts zu wechseln
+  sw.addEventListener('controllerchange', () => { neueFassung = erneuert; auffrischenWennRuhig(); });
+  sw.register('./sw.js').then((r) => {
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); });
+  }, () => { /* ohne Netz oder in einem Browser, der das sperrt: laeuft trotzdem */ });
+}
+
+if (S.geht()) zeichnen();
+else {
+  wurzel.replaceChildren(h('main', null, h('h1', null, 'Dieser Browser speichert nichts'),
+    h('p', null, 'ORA legt die Roadbooks auf dem Handy ab, das ist hier gesperrt. Bitte in den Einstellungen des Browsers Cookies und Websitedaten erlauben, oder das private Fenster verlassen.')));
+}

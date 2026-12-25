@@ -25,7 +25,7 @@ button { background: none; border: 0; padding: 0; cursor: pointer; touch-action:
 button:disabled { cursor: default; }
 :focus-visible { outline: 3px solid var(--blau); outline-offset: 2px; }
 
-main { display: flex; flex-direction: column; gap: 16px; max-width: 520px; min-height: 100dvh; margin: 0 auto;
+main { display: flex; flex-direction: column; gap: 16px; max-width: 520px; min-height: 100vh; min-height: 100dvh; margin: 0 auto;
   padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
 main.dicht { gap: 12px; }
 header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
@@ -75,7 +75,7 @@ ul:has(> .karte) { gap: 12px; }
 
 /* Wegpunkt: Die Zifferntasten nehmen, was an Hoehe uebrig ist. So passt der
    Schirm auch auf ein kleines Handy, ohne zu rollen. */
-main.eingabe { height: 100dvh; min-height: 0; gap: clamp(6px, 1.6dvh, 14px); }
+main.eingabe { height: 100vh; height: 100dvh; min-height: 0; gap: clamp(6px, 1.6dvh, 14px); }
 .haelften { display: flex; gap: 4px; padding: 3px; border: 1px solid var(--rahmen); border-radius: 12px; }
 .haelften button { flex: 1; min-height: 44px; border-radius: 9px; font-weight: 600; color: var(--grau); }
 .haelften button[aria-pressed=true] { background: var(--rahmen); color: var(--text); }
@@ -107,6 +107,24 @@ dialog.blatt > * + * { margin-top: 14px; } dialog.blatt .taste, .punkt { width: 
 a.taste { text-decoration: none; text-align: center; }
 .senden .was { color: var(--text); font-weight: 500; } .senden .zeichnung { align-self: center; width: 56%; max-width: 220px; }
 .senden ol { display: flex; flex-direction: column; gap: 16px; } .senden li p { font-size: 16px; line-height: 1.4; }
+.paar { display: flex; gap: 12px; } .paar .taste { flex: 1; padding: 8px 6px; } .paar .taste:not(:only-child) { font-size: 17px; }
 .schreibweisen h2:not(:first-child) { margin: 24px 0 6px; }
 .schreibweisen dl { margin-top: 8px; } .schreibweisen dl div { display: flex; gap: 12px; padding: 7px 0; border-top: 1px solid var(--linie); } .schreibweisen dt { width: 6em; font-family: var(--mono); }
 .schreibweisen dd { color: var(--grau); }
+.fassung { margin-top: 24px; font-size: 14px; }
+
+/* Sehr schmales Handy: Auch 998:37,6 und 999,98 km muessen nebeneinander passen. */
+@media (max-width: 350px) {
+  .summe dd { font-size: 15px; } .zeile small.zahl { font-size: 13px; }
+  .zeile.wp { gap: 8px; padding: 5px 10px; } .zeile.wp.falsch { padding: 4px 9px; } .zeile.wp .marke { width: 18px; font-size: 21px; }
+  .zeile .zeit { font-size: 18px; } .zeile .rechts { font-size: 14px; }
+}
+
+/* Quer gehaltenes Handy: Felder links, Ziffern rechts. */
+@media (orientation: landscape) and (max-height: 540px) {
+  main.eingabe { max-width: 900px; display: grid; grid-template: auto auto 1fr 1fr auto auto / 1fr 1fr; column-gap: 16px; }
+  .eingabe > :not(.ziffern, header) { grid-column: 1; }
+  .eingabe header { grid-column: 1; }
+  .eingabe .ziffern { grid-column: 2; grid-row: 1 / -1; min-height: 0; max-height: none; }
+  .eingabe .feld { min-height: 52px; } .eingabe .feld .wert { font-size: 24px; }
+}

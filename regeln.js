@@ -255,12 +255,15 @@ export function zuDatensatz(rb, einzug = 1) {
   }, null, einzug);
 }
 
+const ORA = 'http://192.168.4.1';
+export const ORA_HOLEN = `${ORA}/holen`;
+
 // Der Link, der ein Roadbook an ORA uebergibt (REGELWERK 7.4): Base64url
 // ohne Auffuellzeichen. Nur fuer Roadbooks ohne Hindernis.
 export function oraLink(rb) {
   const bytes = new TextEncoder().encode(zuDatensatz(rb, 0));
   const b = btoa(Array.from(bytes, (x) => String.fromCharCode(x)).join(''));
-  return `http://192.168.4.1/empfang#${b.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
+  return `${ORA}/empfang#${b.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
 }
 
 // Text einer angenommenen Datei -> Name, Zeitstempel, Pruefungen.
