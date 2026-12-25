@@ -340,6 +340,11 @@ abgelegte App gibt.
 - **Kein Roadbook heraus** gibt es, wenn eine Strecke rot ist oder nichts
   eingetragen: `/holen` sagt dann „Erst Prüfung *p* am Gerät berichtigen.“
   bzw. „ORA ist leer.“, `/roadbook` antwortet mit 409 und demselben Satz.
+  **Leer geht vor**, wie in 7.2: Hat keine Prüfung einen zählenden Wegpunkt,
+  ist ORA leer, auch wenn irgendwo eine rote Strecke steht. Danach zählt die
+  erste Prüfung mit einer roten Strecke, und zwar nur unter ihren zählenden
+  Wegpunkten. Was hinter einer roten Zeit steht, zeigt auch das Gerät nicht
+  an und geht nicht mit hinaus.
 - Am Gerät ändert das Holen nichts, auch nicht den Merker „seit der letzten
   Übertragung geändert“.
 
