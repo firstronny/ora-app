@@ -10,10 +10,10 @@ sich dort allein die installierte App, am PC auch der Browser.
 
 **<https://firstronny.github.io/ora-app/>**
 
-Gesendet wird über das WLAN von ORA: Die App öffnet die Seite des Geräts und
-gibt das Roadbook im Link mit, bestätigt wird am Gerät. Das kann ORA ab
-Firmware V26.12.13. „Von ORA holen“ geht den umgekehrten Weg, über eine
-Datei, ab V26.12.14.
+Gesendet und geholt wird direkt über das WLAN von ORA, ohne Umweg über eine
+Seite oder eine Datei (`REGELWERK.md` 7.7); bestätigt wird am Gerät. Lässt ein
+Handy das nicht zu, öffnet die App die Seite des Geräts, und der Rückweg läuft
+über eine Datei.
 
 ## Aufbau
 
@@ -25,7 +25,7 @@ Kein Baukasten, kein Übersetzungsschritt: Was hier liegt, läuft so im Browser.
 | `testfaelle.json` | Beispiele zu den Regeln mit erwartetem Ergebnis |
 | `regeln.js` | Setzt das Regelwerk um. Nur hier wird gerechnet und geprüft. |
 | `speicher.js` | Roadbooks im Speicher des Handys |
-| `verbindung.js` | Merkt, ob das Handy im WLAN von ORA ist |
+| `verbindung.js` | Redet mit ORA: Verbindung erkennen, holen, senden |
 | `app.js`, `app.css`, `index.html` | Die Schirme |
 | `sw.js`, `manifest.webmanifest`, `symbole/` | Betrieb ohne Internet und als App |
 | `stand.py` | Trägt in `sw.js` ein, dass es eine neue Fassung gibt |

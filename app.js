@@ -2,7 +2,7 @@
 // Gerechnet und geprueft wird nur in regeln.js, gespeichert nur in speicher.js.
 import * as R from './regeln.js';
 import * as S from './speicher.js';
-import { oraDa, erschoepft } from './verbindung.js';
+import { oraDa, vonOra, anOra, erschoepft } from './verbindung.js';
 
 // --- Bausteine -------------------------------------------------------------
 // Texte kommen nur als Textknoten auf den Schirm, nie als HTML: Namen stehen
@@ -300,7 +300,7 @@ function dateiOeffnen() {
   wahl.click();
 }
 
-function annehmen(text) {
+function annehmen(text, vomGeraet = false) {
   const p = R.datensatzPruefen(text);
   if (p.ergebnis !== 'angenommen') {
     // Diese beiden Saetze sprechen beim Empfang auf ORA, hier passt anderes.
@@ -314,15 +314,24 @@ function annehmen(text) {
   const neu = R.ausDatensatz(text);
   const ablegen = (rb) => {
     try { S.schreiben(rb); } catch { hinweis('Nicht gespeichert', 'Der Speicher dieses Handys ist voll oder gesperrt.'); return; }
-    gehe(`#/r/${rb.id}`);
+    oeffnen(rb.id);
   };
   const alt = S.alle().find((r) => r.name === neu.name);
   if (!alt) { ablegen({ ...neu, id: S.neueId() }); return; }
+  // Unveraendert zurueck vom Geraet: nichts zu fragen, es ist schon da.
+  if (vomGeraet && R.gleicherInhalt(alt, neu)) { oeffnen(alt.id); return; }
   blatt('Dieses Roadbook gibt es schon',
-    h('p', null, `${neu.name} ist schon in der App, geändert ${datumText(alt.geaendert)}. Die Datei ist von ${datumText(neu.geaendert)}.`),
+    h('p', null, `${neu.name} ist schon in der App, geändert ${datumText(alt.geaendert)}. ${vomGeraet ? 'Auf ORA steht etwas anderes.' : `Die Datei ist von ${datumText(neu.geaendert)}.`}`),
     taste('Beide behalten', () => ablegen({ ...neu, id: S.neueId(), name: freierName(neu.name) })),
-    taste('Durch die Datei ersetzen', () => ablegen({ ...neu, id: alt.id }), 'rahmen'),
+    taste(vomGeraet ? 'Durch das von ORA ersetzen' : 'Durch die Datei ersetzen', () => ablegen({ ...neu, id: alt.id }), 'rahmen'),
     taste('Abbrechen', zu, 'rahmen leise'));
+}
+// Von "Von ORA holen" aus tritt es an dessen Stelle: Zurueck fuehrt dann
+// dorthin, wo es auch steht, zu den Roadbooks.
+function oeffnen(id) {
+  if (ort() !== '#/holen') { gehe(`#/r/${id}`); return; }
+  schirmWechselt();
+  ersetze(`#/r/${id}`);
 }
 
 // --- Installieren ----------------------------------------------------------
@@ -408,6 +417,7 @@ const holenTaste = () => taste('Von ORA holen', () => gehe('#/holen'), 'rahmen')
 // Zeichnungen, 150 x 105
 const GERAET = '<rect x="2" y="2" width="146" height="101" rx="12" fill="#2a2f36" stroke="#4a525c" stroke-width="2"/><rect x="12" y="12" width="126" height="81" rx="3" fill="#000"/>';
 const HAKEN = '<path d="M52 54l16 16 32-36" fill="none" stroke="#4db8ff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>';
+const FRAGE = '<rect x="24" y="26" width="76" height="6" rx="3" fill="#fff"/><rect x="24" y="38" width="54" height="5" rx="2.5" fill="#4a525c"/><rect x="21" y="65" width="48" height="18" rx="4" fill="none" stroke="#4a525c" stroke-width="2"/><rect x="80" y="64" width="50" height="20" rx="4" fill="#4db8ff"/>';
 const KREUZ = '<path d="M55 32l40 40M95 32l-40 40" fill="none" stroke="#ff6b6b" stroke-width="7" stroke-linecap="round"/>';
 // Nur ein Bild von einem QR-Code, lesbar ist er nicht.
 const QR = (() => {
@@ -478,10 +488,11 @@ function roadbook(rb) {
 
 // --- Senden und Holen ------------------------------------------------------
 // Beide zeigen, ob das Handy gerade mit ORA verbunden ist, und schalten von
-// selbst um. da: null heisst noch nicht gefragt. raus: Die Seite von ORA wurde
-// schon geoeffnet.
+// selbst um. da: null heisst noch nicht gefragt. Uebertragen wird direkt
+// (REGELWERK 7.7). umweg: Das hat nicht geklappt, dann geht es ueber die Seite
+// von ORA (7.4, 7.5). raus: Diese Seite wurde schon geoeffnet.
 
-const LEER = { ort: null, da: null, vergeblich: false, raus: false, seit: 0 };
+const LEER = { ort: null, da: null, vergeblich: false, umweg: false, raus: false, arbeitet: false, gesendet: false, seit: 0 };
 let lage = LEER;
 let runde = 0;                               // eine neue Runde beendet die alte
 const warte = (ms) => new Promise((r) => { setTimeout(r, ms); });
@@ -495,9 +506,10 @@ function lageSetzen(neu) {
   zeichnen();
 }
 
+const zuBeobachten = () => lage.ort === ort() && !lage.arbeitet && !lage.gesendet;
 async function beobachten() {
   const meine = ++runde;
-  const gilt = () => meine === runde && lage.ort === ort();
+  const gilt = () => meine === runde && zuBeobachten();
   let daneben = 0;
   while (!document.hidden) {
     if (erschoepft() && !document.querySelector('dialog')) { location.reload(); return; }
@@ -505,13 +517,13 @@ async function beobachten() {
     if (!gilt()) return;
     daneben = da ? 0 : daneben + 1;
     // Eine einzelne ausgebliebene Antwort heisst noch nicht getrennt.
-    if (da !== lage.da && (da || lage.da === null || daneben > 1)) lageSetzen({ da, ...(da && { vergeblich: false }) });
+    if (da !== lage.da && (da || lage.da === null || daneben > 1)) lageSetzen({ da, ...(da && { vergeblich: false, umweg: false }) });
     await warte(da ? 4000 : 1000);
     if (!gilt()) return;
   }
 }
 // Zurueck von der Kamera: gleich nachsehen, nicht erst in der naechsten Runde.
-document.addEventListener('visibilitychange', () => { if (!document.hidden && lage.ort === ort()) beobachten(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && zuBeobachten()) beobachten(); });
 
 async function aktualisieren(e) {
   const b = e.currentTarget;
@@ -540,14 +552,50 @@ const soVerbinden = () => h('ol', null,
   schritt('2. Mit der Handykamera scannen', 'Die Meldung antippen. „Kein Internet“ ist dabei richtig.'),
   schritt('3. Hierher zurück', 'Sobald du verbunden bist, geht es hier weiter.'));
 
-// Die Seite von ORA in einem eigenen Fenster, damit die App dahinter stehen
-// bleibt. Direkt schicken geht nicht: Browser sperren Anfragen von https an
-// http. Darum ist die Taste ein echter Verweis.
+// Eben erst von selbst erschienen? Dann wollte der Finger noch "Aktualisieren".
+const zuFrueh = () => lage.da && performance.now() - lage.seit < DOPPELT_MS;
+
+// Fuehrt tun() aus und gibt dessen Ergebnis zurueck. null heisst: weggegangen,
+// oder es hat nicht geklappt, dann steht der Umweg da.
+async function direkt(tun) {
+  if (zuFrueh()) return null;
+  const hier = ort();
+  runde++;                                   // solange fragt niemand dazwischen
+  lageSetzen({ arbeitet: true });
+  let ergebnis = null;
+  try { ergebnis = await tun(); } catch { /* bleibt null */ }
+  if (lage.ort !== hier || !lage.arbeitet) return null;
+  lageSetzen({ arbeitet: false, umweg: !ergebnis });
+  return ergebnis;
+}
+
+async function sendeJetzt(rb) {
+  const e = await direkt(() => anOra(R.oraPaket(rb)));
+  if (e?.[0] === 1) { lageSetzen({ gesendet: true }); return; }
+  if (e?.[0] === 2) hinweis('Nicht angenommen', `ORA hat das Roadbook abgelehnt${e[2] ? ` (Prüfung ${e[2]}, Wegpunkt ${String.fromCharCode(e[3])})` : ''}. Bitte die App mit Internet einmal neu öffnen.`);
+  if (e?.[0] === 3) hinweis('ORA fragt schon', 'Am Gerät wartet noch ein Roadbook. Dort zuerst ÜBERNEHMEN oder ABBRECHEN tippen.');
+  if (zuBeobachten()) beobachten();
+}
+
+async function holeJetzt() {
+  const e = await direkt(async () => {
+    const a = await vonOra();
+    if (a.absage) return a;
+    const text = R.ausKurzform(a.kurz);
+    return text && { text };
+  });
+  if (e?.text) annehmen(e.text, true);
+  if (e?.absage) hinweis('Nichts zu holen', e.absage[0] === 1 ? 'ORA ist leer.' : `Erst Prüfung ${e.absage[1]} am Gerät berichtigen.`);
+  if (zuBeobachten()) beobachten();
+}
+
+// Der Umweg: Die Seite von ORA in einem eigenen Fenster, damit die App
+// dahinter stehen bleibt. Ein echter Verweis, denn oeffnen darf ein Browser
+// eine Seite mit http, nur nicht dahinter mit ihr reden.
 const oraSeite = (adresse, text, klasse, danach) => h('a', { class: klasse, href: adresse, target: '_blank', rel: 'noopener',
   onclick: (e) => {
-    // Eben erst von selbst erschienen: Der Finger wollte noch "Aktualisieren".
-    if (lage.da && performance.now() - lage.seit < DOPPELT_MS) { e.preventDefault(); return; }
-    danach();
+    if (zuFrueh()) { e.preventDefault(); return; }
+    setTimeout(() => { if (lage.ort === ort() && !wurzel.inert) danach(); }, 600);
   } }, text);
 
 // Hat Aktualisieren nichts gefunden, darf das Handy vielleicht nur nicht
@@ -558,41 +606,38 @@ const ausweg = (adresse, text, danach) => lage.vergeblich && h('div', { class: '
 const nochmal = () => taste('Aktualisieren', aktualisieren, 'rahmen');
 const klasse = () => `senden${lage.da ? ' da' : ''}${lage.da === null ? ' sucht' : ''}`;
 
-// Gesendet wird, indem die Seite auf ORA geoeffnet wird; das Roadbook steckt
-// im Link. Dahinter geht es zurueck zum Roadbook: Nach dem Uebernehmen macht
-// ORA sein WLAN aus, und "Noch keine Verbindung" saehe nach einem Fehler aus.
 function senden(rb) {
   if (R.hindernis(rb)) return null;
-  const fertig = () => setTimeout(() => { if (lage.ort === ort() && !wurzel.inert) hinauf(`#/r/${rb.id}`); }, 600);
-  return h('main', { class: klasse() },
-    kopf(zurueckTaste('Roadbook', `#/r/${rb.id}`)),
-    h('h1', null, 'An ORA senden'),
-    h('p', { class: 'was' }, rb.name),
-    zustand(),
-    !lage.da && soVerbinden(),
-    lage.da
-      ? h('footer', null, oraSeite(R.oraLink(rb), 'An ORA senden', 'taste', fertig))
-      : h('footer', null, ausweg(R.oraLink(rb), 'Trotzdem senden', fertig), nochmal()));
+  const zurueck = () => hinauf(`#/r/${rb.id}`);
+  const oben = [kopf(zurueckTaste('Roadbook', `#/r/${rb.id}`)), h('h1', null, 'An ORA senden'), h('p', { class: 'was' }, rb.name)];
+  // Bleibt stehen, auch wenn ORA nach dem Uebernehmen sein WLAN ausmacht.
+  if (lage.gesendet) {
+    return h('main', { class: 'senden da' }, oben,
+      h('div', { class: 'zustand', role: 'status' }, bild('zeichnung', 150, 105, GERAET + FRAGE), h('p', null, 'Weiter am Gerät'), h('small', null, 'Am ORA auf ÜBERNEHMEN tippen.')),
+      h('footer', null, taste('Fertig', zurueck, 'rahmen')));
+  }
+  let unten = [ausweg(R.oraLink(rb), 'Trotzdem senden', zurueck), nochmal()];
+  if (lage.da) unten = taste(lage.arbeitet ? 'Sendet …' : 'An ORA senden', () => sendeJetzt(rb), '', { disabled: lage.arbeitet });
+  if (lage.da && lage.umweg) unten = [h('p', { class: 'grund' }, 'Direkt hat es nicht geklappt. So öffnet sich eine Seite von ORA.'), oraSeite(R.oraLink(rb), 'An ORA senden', 'taste', zurueck)];
+  return h('main', { class: klasse() }, oben, zustand(), !lage.da && soVerbinden(), h('footer', null, unten));
 }
 
-// Der Rueckweg laeuft ueber eine Datei: Eine Seite von ORA kommt auf dem
-// iPhone nicht an den Speicher der abgelegten App. Wer die Seite von ORA schon
-// offen hatte, sieht weiter, was danach kommt, auch wenn das WLAN aus ist.
 function holen() {
-  const raus = () => { lage = { ...lage, raus: true }; };
-  const weiter = lage.da || lage.raus;
-  return h('main', { class: klasse() },
-    kopf(zurueckTaste('Roadbooks', '#/')),
-    h('h1', null, 'Von ORA holen'),
-    (lage.da || !weiter) && zustand(),
-    weiter
-      ? h('ol', null,
+  const oben = [kopf(zurueckTaste('Roadbooks', '#/')), h('h1', null, 'Von ORA holen')];
+  // Der Umweg laeuft ueber eine Datei: Eine Seite von ORA kommt auf dem iPhone
+  // nicht an den Speicher der abgelegten App. Wer sie schon offen hatte, sieht
+  // weiter, was danach kommt, auch wenn das WLAN aus ist.
+  if (lage.raus || (lage.da && lage.umweg)) {
+    return h('main', { class: 'senden' }, oben, h('p', null, 'Direkt hat es nicht geklappt. So geht es über eine Datei:'),
+      h('ol', null,
         schritt('1. Sichern', 'Auf „ORA-Seite öffnen“ tippen und dort auf „Auf dem Handy sichern“.'),
-        schritt('2. Öffnen', 'Zurück in die App, auf „Datei öffnen“ tippen und die Datei wählen. Sie liegt meist unter Downloads.'))
-      : soVerbinden(),
-    h('footer', null,
-      weiter ? oraSeite(R.ORA_HOLEN, 'ORA-Seite öffnen', 'taste', raus) : [ausweg(R.ORA_HOLEN, 'Trotzdem öffnen', raus), nochmal()],
-      dateiTaste()));
+        schritt('2. Öffnen', 'Zurück in die App, auf „Datei öffnen“ tippen und die Datei wählen. Sie liegt meist unter Downloads.')),
+      h('footer', null, oraSeite(R.ORA_HOLEN, 'ORA-Seite öffnen', 'taste', () => lageSetzen({ raus: true })), dateiTaste()));
+  }
+  return h('main', { class: klasse() }, oben, zustand(), !lage.da && soVerbinden(),
+    h('footer', null, lage.da
+      ? taste(lage.arbeitet ? 'Holt …' : 'Roadbook holen', holeJetzt, '', { disabled: lage.arbeitet })
+      : [ausweg(R.ORA_HOLEN, 'Trotzdem öffnen', () => lageSetzen({ raus: true })), nochmal()]));
 }
 
 function pruefung(rb, k) {

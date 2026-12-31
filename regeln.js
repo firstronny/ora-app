@@ -258,12 +258,40 @@ export function zuDatensatz(rb, einzug = 1) {
 const ORA = 'http://192.168.4.1';
 export const ORA_HOLEN = `${ORA}/holen`;
 
-// Der Link, der ein Roadbook an ORA uebergibt (REGELWERK 7.4): Base64url
-// ohne Auffuellzeichen. Nur fuer Roadbooks ohne Hindernis.
-export function oraLink(rb) {
+// Das Roadbook, wie es an ORA geht (REGELWERK 7.4): Base64url ohne
+// Auffuellzeichen. Nur fuer Roadbooks ohne Hindernis.
+export function oraPaket(rb) {
   const bytes = new TextEncoder().encode(zuDatensatz(rb, 0));
   const b = btoa(Array.from(bytes, (x) => String.fromCharCode(x)).join(''));
-  return `${ORA}/empfang#${b.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
+  return b.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+export const oraLink = (rb) => `${ORA}/empfang#${oraPaket(rb)}`;
+
+// Die Kurzform, in der ORA sein Roadbook direkt herausgibt (REGELWERK 7.7),
+// -> Datensatz als Text, oder null. Geprueft wird er wie jeder andere.
+export function ausKurzform(bytes) {
+  let i = 0;
+  const zahl = (n) => { let x = 0; for (; n > 0; n--) x = x * 256 + (bytes[i++] ?? NaN); return x; };
+  if (zahl(1) !== 1) return null;
+  const name = Array.from({ length: zahl(1) || 0 }, () => String.fromCharCode(zahl(1))).join('');
+  const abschnitt = zahl(1);
+  const anzahl = Array.from({ length: PRUEFUNGEN }, () => zahl(1));
+  const pruefungen = anzahl.map((n, k) => ({
+    modus: (abschnitt >> k) & 1 ? 'abschnitt' : 'abA',
+    wegpunkte: Array.from({ length: n || 0 }, () => {
+      const w = zahl(5);
+      const strecke = w % 0x100000;
+      return { zeit: Math.floor(w / 0x100000) * 100, strecke: strecke === 0xFFFFF ? null : strecke };
+    }),
+  }));
+  return i === bytes.length && !anzahl.some(Number.isNaN) ? JSON.stringify({ format: FORMAT, name, pruefungen }) : null;
+}
+
+// Steht dasselbe drin? Die Eingabeart einer leeren Pruefung zaehlt nicht, die
+// speichert ORA nicht (REGELWERK 7.5).
+export function gleicherInhalt(a, b) {
+  const kern = (rb) => JSON.stringify(JSON.parse(zuDatensatz(rb, 0)).pruefungen.map((p) => (p.wegpunkte.length ? p : null)));
+  return kern(a) === kern(b);
 }
 
 // Text einer angenommenen Datei -> Name, Zeitstempel, Pruefungen.

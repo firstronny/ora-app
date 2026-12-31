@@ -1,12 +1,13 @@
 // Prueft regeln.js gegen testfaelle.json. Laeuft im Browser (test/index.html)
 // und braucht kein Werkzeug. R ist das Modul regeln.js, hereingereicht, damit
 // die Seite es an jedem Zwischenspeicher vorbei laden kann.
+// V ist ebenso verbindung.js.
 // Rueckgabe: { anzahl, fehler: [Text] }.
 
 const text = (x) => JSON.stringify(x, (_, w) => (w && typeof w === 'object' && !Array.isArray(w)
   ? Object.fromEntries(Object.entries(w).sort(([a], [b]) => (a < b ? -1 : 1))) : w));
 
-export function pruefen(R, faelle) {
+export function pruefen(R, faelle, V) {
   const puffer = (feld, tasten) => [...tasten].reduce((p, t) => R.druecken(feld, p, /\d/.test(t) ? t : 'trenner') ?? p, '');
 
   function bearbeiten(schritte) {
@@ -48,6 +49,22 @@ export function pruefen(R, faelle) {
     gleich(`Link, Inhalt: ${f.name}`, JSON.parse(roh2), JSON.parse(R.zuDatensatz(rb)));
     gleich(`Link, angenommen: ${f.name}`, R.datensatzPruefen(roh2), f.erwartet);
   }
+
+  // Direkt von ORA (7.7): Paket -> Kurzform -> Datensatz, und den nimmt die App an.
+  for (const f of faelle.kurzform) {
+    const paket = f.paket.match(/../g).map((x) => parseInt(x, 16));
+    const kurz = V.auspacken([...paket, 0, 0, 0]);                   // hinten aufgefuellt, wie es ankommt
+    gleich(`Paket heil: ${f.name}`, Boolean(kurz), true);
+    const roh = R.ausKurzform(kurz ?? []);
+    gleich(`Kurzform: ${f.name}`, JSON.parse(roh), f.datensatz);
+    gleich(`Kurzform angenommen: ${f.name}`, R.datensatzPruefen(roh).ergebnis, 'angenommen');
+    gleich(`Ein Byte falsch: ${f.name}`, V.auspacken(paket.map((b, i) => (i === paket.length - 1 ? b ^ 1 : b))), null);
+    gleich(`Abgeschnitten: ${f.name}`, [V.auspacken(paket.slice(0, -1)), R.ausKurzform(kurz.slice(0, -1)), R.ausKurzform([...kurz, 0]), R.ausKurzform([2, ...kurz.slice(1)])], [null, null, null, null]);
+    const rb = R.ausDatensatz(roh);
+    gleich(`Gleicher Inhalt: ${f.name}`, [R.gleicherInhalt(rb, { ...rb, name: 'x' }), R.gleicherInhalt(rb, { ...rb, pruefungen: [R.tippen(rb.pruefungen[0], 0, 'zeit', '3'), ...rb.pruefungen.slice(1)] })], [true, false]);
+  }
+  for (const [t, soll] of [['2001:db8::1', [32, 1, 13, 184, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]], ['2001::', [32, 1, ...Array(14).fill(0)]], ['2001:1:2:3:4:5:6:7', [32, 1, 0, 1, 0, 2, 0, 3, 0, 4, 0, 5, 0, 6, 0, 7]], ['192.0.2.79', null], ['2001:1:2', null]]) gleich(`Adresse ${t}`, V.adressBytes(t), soll);
+  gleich('Leere Kurzform', R.ausKurzform([]), null);
 
   // Was nicht in testfaelle.json steht, weil es nur Darstellung ist.
   gleich('Zeit 1:10,5', R.zeitText(70500), '1:10,5');

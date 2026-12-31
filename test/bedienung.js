@@ -55,22 +55,53 @@ async function doppelt(t) {
   finger(x, y); await warte(120); finger(x, y); await warte(80);
 }
 const gesperrt = (t) => finde(t)?.disabled;
-// Stellt ORA nach: Antwortet es auf die Frage aus REGELWERK 7.6 oder nicht?
+// Stellt ORA nach (REGELWERK 7.6 und 7.7): Antwortet es, was gibt es heraus,
+// wie entscheidet es ueber ein gesendetes Roadbook?
+const beispiel = (await fetch('../testfaelle.json').then((a) => a.json())).kurzform[1];
+const alsBytes = (hex) => hex.match(/../g).map((x) => parseInt(x, 16));
 let oraAn = false;
 let gefragt = 0;
-function ora(an) {
+const geraet = { direkt: true, paket: [], absage: null, urteil: [1], empfangen: [], teile: {}, langsam: 5, verliert: 0 };
+function auftrag(name) {
+  if (name[0] === 'H') {
+    if (geraet.absage) return [20307, geraet.absage];
+    const n = Number(name.slice(1)) * 14;
+    return [20306, geraet.paket.slice(n, n + 14)];
+  }
+  const [, id, k, n, inhalt] = /^S([a-z0-9]{4})\.(\d+)\.(\d+)\.([\w-]{1,480})$/.exec(name);
+  const t = geraet.teile[id] ??= {};
+  t[k] = inhalt;
+  if (Object.keys(t).length < Number(n)) return [20306, [0]];
+  if (!t.fertig) { Object.defineProperty(t, 'fertig', { value: true }); geraet.empfangen.push(Array.from({ length: Number(n) }, (_, x) => t[x]).join('')); }
+  return [20306, geraet.urteil];
+}
+function ora(an, mehr = {}) {
   oraAn = an;
+  Object.assign(geraet, { direkt: true, paket: alsBytes(beispiel.paket), absage: null, urteil: [1], empfangen: [], teile: {}, langsam: 5, verliert: 0 }, mehr);
   w().RTCPeerConnection = class extends EventTarget {
-    constructor(k) { super(); gefragt++; if (k.iceServers[0].urls !== 'stun:192.168.4.1:3478') throw new Error('falsche Adresse'); }
+    constructor(k) {
+      super(); gefragt++; [this.server] = k.iceServers;
+      if (!/^(stun:192\.168\.4\.1:3478|turn:192\.168\.4\.1:3478\?transport=udp)$/.test(this.server.urls) || (this.server.username ?? '').length > 509) throw new Error('falsche Frage');
+    }
     createDataChannel() {}
     async createOffer() { return {}; }
     async setLocalDescription() {
-      const melde = (candidate) => { const e = new Event('icecandidate'); e.candidate = candidate; this.dispatchEvent(e); };
-      setTimeout(() => { melde({ candidate: 'candidate:1 1 udp 2113937151 x.local 5000 typ host' }); if (oraAn) melde({ candidate: 'candidate:2 1 udp 1677729535 192.0.2.79 20306 typ srflx raddr 0.0.0.0 rport 0' }); else melde(null); }, 5);
+      const melde = (candidate) => { const e = new Event('icecandidate'); e.candidate = candidate && { candidate }; this.dispatchEvent(e); };
+      const turn = this.server.urls.startsWith('turn');
+      setTimeout(() => {
+        if (!turn) melde('candidate:1 1 udp 2113937151 x.local 5000 typ host');
+        if (!oraAn || (turn && !geraet.direkt) || (geraet.verliert && gefragt % geraet.verliert === 0)) { melde(null); return; }
+        if (!turn) { melde('candidate:2 1 udp 1677729535 192.0.2.79 20306 typ srflx raddr 0.0.0.0 rport 0'); return; }
+        const [port, nutz] = auftrag(this.server.username);
+        const b = [0x20, 0x01, ...nutz, ...Array(14).fill(0)].slice(0, 16);
+        const adresse = Array.from({ length: 8 }, (_, x) => (b[x * 2] * 256 + b[x * 2 + 1]).toString(16)).join(':');
+        melde(`candidate:3 1 udp 50342399 ${adresse} ${port} typ relay raddr 0.0.0.0 rport 0`);
+      }, turn ? geraet.langsam : 5);
     }
     close() {}
   };
 }
+const auspacken = (x) => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(x.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))));
 const steht = () => d().querySelector('.zustand')?.textContent;
 const links = () => [...d().querySelectorAll('main a')].map((a) => a.textContent);
 const bis = async (f, ms = 4000) => { for (let t = 0; t < ms && !f(); t += 40) await warte(40); };
@@ -230,14 +261,32 @@ const ablauf = {
   async 'Senden'() {
     leeren(); ablegen('a', 'Öß °ÿ >?~', [[[45500, 780], [90200]], [], [], [], [], [], [], [[59999900, 999999]]]); await oeffne('#/r/a'); ora(true);
     await tippe('An ORA senden'); await bis(() => steht() === 'Mit ORA verbunden');
-    gleich('verbunden: nur Haken und Senden', [steht(), d().querySelectorAll('ol').length, links(), Boolean(finde('Aktualisieren'))], ['Mit ORA verbunden', 0, ['An ORA senden'], false]);
-    const a = finde('An ORA senden'); const [adresse, paket] = a.href.split('#');
-    gleich('Adresse', [adresse, a.target, /^[\w-]+$/.test(paket)], ['http://192.168.4.1/empfang', '_blank', true]);
-    const x = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(paket.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))));
+    gleich('verbunden: nur Haken und Senden', [steht(), d().querySelectorAll('ol').length, links(), Boolean(finde('Aktualisieren'))], ['Mit ORA verbunden', 0, [], false]);
+    finde('An ORA senden').click(); await warte(60); gleich('zu früh', geraet.empfangen.length, 0); await warte(420);
+    geraet.langsam = 120; finde('An ORA senden').click(); await warte(30); gleich('während es sendet', gesperrt('Sendet …'), true);
+    await bis(() => steht()?.startsWith('Weiter am Gerät')); gleich('danach', [steht(), geraet.empfangen.length], ['Weiter am GerätAm ORA auf ÜBERNEHMEN tippen.', 1]);
+    const x = auspacken(geraet.empfangen[0]);
     gleich('Inhalt', [x.name, x.pruefungen[0].wegpunkte, x.pruefungen[7].wegpunkte], ['Öß °ÿ >?~', [{ zeit: 45500, strecke: 780 }, { zeit: 90200, strecke: null }], [{ zeit: 59999900, strecke: 999999 }]]);
-    await warte(450); a.addEventListener('click', (e) => e.preventDefault()); a.click(); await warte(900);
-    gleich('danach wieder beim Roadbook', w().location.hash, '#/r/a');
-    const vorher = gefragt; await warte(1500); gleich('dort fragt niemand mehr', gefragt, vorher);
+    const vorher = gefragt; oraAn = false; await warte(2500); gleich('bleibt stehen und fragt nicht mehr', [steht().slice(0, 15), gefragt], ['Weiter am Gerät', vorher]);
+    await tippe('Fertig'); gleich('zurück beim Roadbook', w().location.hash, '#/r/a');
+    // Das groesste Roadbook, und jede vierte Frage geht verloren
+    const lang = Array.from({ length: 25 }, (_, i) => [58000000 + i * 79900, 100000 + i * 37499]); leeren(); ablegen('g', 'W'.repeat(24), Array(8).fill(lang));
+    await oeffne('#/r/g'); ora(true, { verliert: 4 }); await tippe('An ORA senden'); await bis(() => steht() === 'Mit ORA verbunden'); await warte(450);
+    await tippe('An ORA senden'); await bis(() => steht()?.startsWith('Weiter')); gleich('groß', [geraet.empfangen.length, auspacken(geraet.empfangen[0]).pruefungen.flatMap((p) => p.wegpunkte).length], [1, 200]);
+  },
+  async 'Senden geht nicht'() {
+    leeren(); ablegen('a', 'Eins', [[[60000]]]);
+    const versuch = async (mehr) => { await oeffne('#/r/a'); ora(true, mehr); await tippe('An ORA senden'); await bis(() => steht() === 'Mit ORA verbunden'); await warte(450); await tippe('An ORA senden'); };
+    await versuch({ urteil: [3] }); await bis(blatt); gleich('besetzt', blatt(), 'ORA fragt schon'); await tippe('Schließen'); gleich('noch einmal möglich', gesperrt('An ORA senden'), false);
+    await versuch({ urteil: [2, 8, 2, 67] }); await bis(blatt); gleich('abgelehnt', [blatt(), d().querySelector('dialog').textContent.includes('Prüfung 2, Wegpunkt C')], ['Nicht angenommen', true]);
+    await versuch({ direkt: false }); await bis(() => links().length); gleich('Umweg über die Seite', [links(), d().querySelector('footer').textContent.includes('Seite von ORA')], [['An ORA senden'], true]);
+    const a = finde('An ORA senden'); const [adresse, paket] = a.href.split('#'); gleich('Link', [adresse, a.target, auspacken(paket).name], ['http://192.168.4.1/empfang', '_blank', 'Eins']);
+    a.addEventListener('click', (e) => e.preventDefault()); a.click(); await warte(900); gleich('danach beim Roadbook', w().location.hash, '#/r/a');
+    // Neu verbunden, neu versucht
+    await versuch({ direkt: false }); await bis(() => links().length); oraAn = false; await bis(() => steht() === 'Noch keine Verbindung zu ORA', 9000); geraet.direkt = true; oraAn = true;
+    await bis(() => steht() === 'Mit ORA verbunden'); await warte(450); await tippe('An ORA senden'); await bis(() => steht()?.startsWith('Weiter')); gleich('nach dem Wiederverbinden wieder direkt', geraet.empfangen.length, 1);
+    // Mittendrin weggegangen: Das Ergebnis gehoert niemandem mehr.
+    await versuch({ langsam: 300 }); await tippe('Roadbook'); await warte(700); gleich('weggegangen', [ueberschrift(), blatt() ?? null], ['Eins', null]);
   },
   async 'Verbindung'() {
     leeren(); ablegen('a', 'Eins', [[[60000]]]); await oeffne('#/r/a'); ora(false);
@@ -246,10 +295,7 @@ const ablauf = {
     await tippe('Aktualisieren'); await bis(() => links().length);
     gleich('vergeblich: Ausweg', [steht(), links()], ['Noch keine Verbindung zu ORA', ['Trotzdem senden']]);
     wahr('Hinweis', d().querySelector('.ausweg').textContent.includes('mobilen Daten'));
-    oraAn = true; await bis(() => steht() === 'Mit ORA verbunden'); gleich('schaltet von selbst um', [steht(), links()], ['Mit ORA verbunden', ['An ORA senden']]);
-    // Wer im selben Augenblick noch Aktualisieren tippen wollte, sendet nicht.
-    let gegangen = 0; const a = finde('An ORA senden'); a.addEventListener('click', (e) => { if (!e.defaultPrevented) gegangen++; e.preventDefault(); });
-    a.click(); gleich('zu früh', gegangen, 0); await warte(450);
+    oraAn = true; await bis(() => steht() === 'Mit ORA verbunden'); gleich('schaltet von selbst um', [steht(), links(), gesperrt('An ORA senden')], ['Mit ORA verbunden', [], false]);
     oraAn = false; await bis(() => steht() !== 'Mit ORA verbunden', 9000); gleich('und zurück, ohne alten Ausweg', [steht(), links()], ['Noch keine Verbindung zu ORA', []]);
     oraAn = true; await tippe('Aktualisieren'); await bis(() => steht() === 'Mit ORA verbunden'); gleich('Aktualisieren findet', steht(), 'Mit ORA verbunden');
     await tippe('Roadbook', 'An ORA senden'); gleich('neu geöffnet, neu gefragt', ['Suche ORA …', 'Mit ORA verbunden'].includes(steht()), true);
@@ -259,25 +305,42 @@ const ablauf = {
     gleich('gesperrt, bis der Wechsel da ist', [d().getElementById('app').inert, steht()], [true, 'Noch keine Verbindung zu ORA']); w().history.back = echt;
     // Ein Blatt bleibt offen, auch wenn sich darunter etwas aendert.
     await oeffne(); ora(false); await tippe('Von ORA holen'); await bis(() => steht() === 'Noch keine Verbindung zu ORA');
-    await waehleDatei('Unsinn'); gleich('Blatt', blatt(), 'Nicht geöffnet'); oraAn = true; await warte(1800); gleich('Blatt bleibt', blatt(), 'Nicht geöffnet');
-    await tippe('Schließen'); await bis(() => steht() === 'Mit ORA verbunden'); gleich('danach', steht(), 'Mit ORA verbunden');
+    const b = d().createElement('dialog'); d().body.append(b); oraAn = true; await warte(1800); gleich('Blatt bleibt', [b.isConnected, steht()], [true, 'Noch keine Verbindung zu ORA']); b.remove();
+    await bis(() => steht() === 'Mit ORA verbunden'); gleich('danach', steht(), 'Mit ORA verbunden');
     // Ein Browser, der gar nicht fragen darf
     await oeffne('#/r/a'); w().RTCPeerConnection = undefined; await tippe('An ORA senden'); await warte(50); await tippe('Aktualisieren'); await bis(() => links().length);
     gleich('ohne Erkennung bleibt der Ausweg', links(), ['Trotzdem senden']);
   },
   async 'Von ORA holen'() {
-    leeren(); await oeffne(); ora(true);
-    await tippe('Von ORA holen'); await bis(() => steht() === 'Mit ORA verbunden'); gleich('Schirm', [ueberschrift(), steht()], ['Von ORA holen', 'Mit ORA verbunden']);
+    const holen = async (mehr) => { await oeffne(); ora(true, mehr); await tippe('Von ORA holen'); await bis(() => steht() === 'Mit ORA verbunden'); await warte(450); await tippe('Roadbook holen'); };
+    const inhalt = (rb) => JSON.parse(R.zuDatensatz(rb)).pruefungen;
+    leeren(); await oeffne(); ora(true); await tippe('Von ORA holen'); await bis(() => steht() === 'Mit ORA verbunden');
+    gleich('nur eine Taste', [ueberschrift(), [...d().querySelectorAll('footer button, footer a')].map((b) => b.textContent), d().querySelectorAll('ol').length], ['Von ORA holen', ['Roadbook holen'], 0]);
+    await warte(450); await tippe('Roadbook holen'); await bis(() => ueberschrift() === beispiel.datensatz.name);
+    gleich('gleich offen', [ueberschrift(), rbs().length, inhalt(rbs()[0])], [beispiel.datensatz.name, 1, beispiel.datensatz.pruefungen]);
+    await tippe('Roadbooks'); gleich('zurück zu den Roadbooks', ueberschrift(), 'Meine Roadbooks');
+    await holen({ verliert: 3 }); await bis(() => ueberschrift() === beispiel.datensatz.name); gleich('unverändert: keine Frage, keine Kopie', [ueberschrift(), rbs().length, blatt() ?? null], [beispiel.datensatz.name, 1, null]);
+    const meins = rbs()[0]; localStorage.setItem(`ora.roadbook.${meins.id}`, text({ ...meins, pruefungen: [R.leerePruefung(), ...meins.pruefungen.slice(1)] }));
+    await holen(); await bis(blatt); gleich('hier geändert: Rückfrage', [blatt(), Boolean(finde('Durch das von ORA ersetzen'))], ['Dieses Roadbook gibt es schon', true]);
+    await tippe('Durch das von ORA ersetzen'); gleich('ersetzt', [ueberschrift(), rbs().length, inhalt(rbs()[0])], [beispiel.datensatz.name, 1, beispiel.datensatz.pruefungen]);
+    await holen({ absage: [1] }); await bis(blatt); gleich('leer', [blatt(), d().querySelector('dialog p').textContent], ['Nichts zu holen', 'ORA ist leer.']);
+    await holen({ absage: [2, 3] }); await bis(blatt); gleich('rot', d().querySelector('dialog p').textContent, 'Erst Prüfung 3 am Gerät berichtigen.');
+    await holen({ paket: alsBytes(beispiel.paket).map((b, k) => (k === 20 ? b ^ 4 : b)) }); await bis(() => links().length); gleich('kommt nicht heil an: Umweg', links(), ['ORA-Seite öffnen']);
+
+    // Der Umweg ueber die Datei
+    leeren(); await holen({ direkt: false }); await bis(() => links().length);
+    gleich('Umweg', [links(), d().querySelectorAll('ol li').length, Boolean(finde('Datei öffnen'))], [['ORA-Seite öffnen'], 2, true]);
     const a = finde('ORA-Seite öffnen'); gleich('Adresse', [a.href, a.target], ['http://192.168.4.1/holen', '_blank']);
-    await warte(450); a.addEventListener('click', (e) => e.preventDefault()); a.click();
-    oraAn = false; await bis(() => !steht(), 9000); gleich('ORA wieder aus: die Schritte bleiben', [steht() ?? null, d().querySelectorAll('ol li').length, Boolean(finde('Datei öffnen'))], [null, 2, true]);
+    a.addEventListener('click', (e) => e.preventDefault()); a.click(); await warte(700);
+    oraAn = false; await warte(6500); gleich('ORA wieder aus: die Schritte bleiben', [links(), Boolean(finde('Datei öffnen'))], [['ORA-Seite öffnen'], true]);
     // So kommt die Datei vom Geraet: ohne "geaendert", ohne Zeilenumbrueche.
     await waehleDatei(text({ format: 1, name: 'Vom Gerät', pruefungen: Array.from({ length: 8 }, (_, i) => ({ modus: 'abA', wegpunkte: i ? [] : [{ zeit: 60000, strecke: null }, { zeit: 90000, strecke: 780 }] })) }));
     gleich('hereingeholt', [ueberschrift(), rbs().length, wps(1).length, wps(1)[1].strecke], ['Vom Gerät', 1, 2, 780]);
-    await tippe('Roadbooks'); gleich('zurück in der Übersicht', ueberschrift(), 'Von ORA holen');
     await oeffne(); ora(false); await tippe('Von ORA holen'); await bis(() => steht() === 'Noch keine Verbindung zu ORA');
     wahr('Wörter wie am Gerät', d().querySelector('main').textContent.includes('GERÄT tippen, dann bei HANDY auf VERBINDEN'));
-    gleich('ohne Verbindung', [links(), Boolean(finde('Aktualisieren')), Boolean(finde('Datei öffnen'))], [[], true, true]);
+    gleich('ohne Verbindung', [...d().querySelectorAll('footer button, footer a')].map((b) => b.textContent), ['Aktualisieren']);
+    await tippe('Aktualisieren'); await bis(() => links().length); const v = finde('Trotzdem öffnen'); v.addEventListener('click', (e) => e.preventDefault()); v.click(); await warte(700);
+    gleich('trotzdem', [links(), Boolean(finde('Datei öffnen'))], [['ORA-Seite öffnen'], true]);
   },
   // Im Browser eines Handys gibt es nur die Anleitung zum Installieren.
   async 'Installieren'() {
@@ -325,10 +388,16 @@ const ablauf = {
     let keim = Number(wahl.get('keim') ?? 20261225); const zufall = (n) => { keim = (keim * 1103515245 + 12345) % 2147483648; return Math.floor(keim / 2147483648 * n); };
     const weg = []; let gesendet = 0; let zeit = 1000;           // eigene Uhr, damit es schneller geht als mit echtem Finger
     for (let k = 0; k < 600 && fehler.length < 5; k++) {
+      // Aus Getipptem wird selten etwas, das man senden darf. Darum ab und zu ein gutes.
+      if (k % 50 === 25) { ablegen('z', 'Zwei', [[[60000, 500]]]); w().location.hash = zufall(2) ? '#/r/z' : '#/holen'; await warte(40); }
       const boden = d().querySelector('dialog') ?? d();
       let ziele = [...boden.querySelectorAll('button:not(:disabled), a[href]')];
       // Ziffern gibt es zwoelf, alles andere einmal: ausgleichen.
       if (zufall(2)) { const andere = ziele.filter((b) => !b.closest('.ziffern')); if (andere.length) ziele = andere; }
+      // Bis hierher findet Zufall selten, und dann soll er auch senden und holen.
+      const haupt = d().querySelector('main.senden footer .taste:not(:disabled)');
+      if (haupt && !d().querySelector('dialog') && zufall(3)) ziele = [haupt];
+      else if (!d().querySelector('dialog') && !zufall(6)) { const hin = ziele.filter((b) => /^(An ORA senden|Von ORA holen)$/.test(b.textContent)); if (hin.length) ziele = hin; }
       const feld = d().getElementById('name');
       if (feld && zufall(2)) await name(['Tag 1', 'Ö', '', 'x'.repeat(30), ' a  b ', 'Eins'][zufall(6)] + zufall(9));
       const b = ziele[zufall(ziele.length)]; weg.push(b.getAttribute('aria-label') ?? b.textContent.slice(0, 20));
@@ -336,6 +405,7 @@ const ablauf = {
         const [x, y] = stelle(b); w().performance.now = () => zeit;
         zeit += 500; finger(x, y);
         if (!zufall(4)) oraAn = !oraAn;
+        if (!zufall(8)) { geraet.direkt = !geraet.direkt; geraet.urteil = [[1], [3], [2, 3, 0, 0]][zufall(3)]; }
         if (!zufall(10)) { zeit += 100; await warte(0); finger(x, y); }          // auch mal doppelt
       }
       // Zurueck-Geste. Nicht vom ersten Schirm aus, das verliesse diese Seite.
@@ -355,7 +425,8 @@ const ablauf = {
       if (!d().querySelector('main') || d().querySelectorAll('dialog').length > 1) wahr(`Schirm fehlt oder zwei Blätter nach ${spur()}`, false);
       if (geworfen.length) wahr(`${geworfen.pop()} nach ${spur()}`, false);
     }
-    wahr('auch Links erwischt', gesendet > 0);
+    wahr('auch Links oder direkt gesendet', gesendet + geraet.empfangen.length > 0);
+    for (const x of geraet.empfangen) gleich('Gesendetes gilt', R.datensatzPruefen(JSON.stringify(auspacken(x))).ergebnis, 'angenommen');
   },
   async 'Schirme vermessen'() {
     const lang = Array.from({ length: 25 }, (_, i) => [58000000 + i * 79900, 100000 + i * 37499]);
@@ -365,14 +436,15 @@ const ablauf = {
       leeren(); ablegen('a', 'WWWWWWWWWWWWWWWWWWWWWWWW', [lang, falsch], modus); ablegen('b', 'Ennstal-Classic Tag 2', [lang, lang, lang]);
       const schirme = { Übersicht: [''], Hilfe: ['#/hilfe'], Neu: ['#/neu'], Roadbook: ['#/r/a'], 'Roadbook frei': ['#/r/b'], 'Prüfung lang': ['#/r/a/1'], 'Prüfung rot': ['#/r/a/2'], 'Prüfung leer': ['#/r/a/3'],
         'Wegpunkt Z': ['#/r/a/1/Z'], 'Wegpunkt rot': ['#/r/a/2/C'], Menü: ['#/r/b', 'Mehr zu'], Löschen: ['#/r/a', 'Mehr zu', 'Löschen'], Umbenennen: ['#/r/a', 'Mehr zu', 'Umbenennen'], 
-        Senden: ['#/r/b', 'An ORA senden', false], 'Senden vergeblich': ['#/r/b', 'An ORA senden', 'Aktualisieren', false], 'Senden verbunden': ['#/r/b', 'An ORA senden', true],
-        Holen: ['#/hilfe', 'Roadbooks', 'Von ORA holen', false], 'Holen verbunden': ['#/hilfe', 'Roadbooks', 'Von ORA holen', true], 'Installieren iPhone': [''], 'Installieren Android': [''], 'Erster Start': [''] };
+        Senden: ['#/r/b', 'An ORA senden', false], 'Senden vergeblich': ['#/r/b', 'An ORA senden', 'Aktualisieren', false], 'Senden verbunden': ['#/r/b', 'An ORA senden', true], 'Senden weiter': ['#/r/b', 'An ORA senden', true, 'An ORA senden', 'Weiter am Gerät'], 'Senden Umweg': ['#/r/b', 'An ORA senden', true, 'An ORA senden', 'Direkt'],
+        Holen: ['#/hilfe', 'Roadbooks', 'Von ORA holen', false], 'Holen verbunden': ['#/hilfe', 'Roadbooks', 'Von ORA holen', true], 'Holen Umweg': ['#/hilfe', 'Roadbooks', 'Von ORA holen', true, 'Roadbook holen', 'Direkt'], 'Installieren iPhone': [''], 'Installieren Android': [''], 'Erster Start': [''] };
       for (const [n, [hash, ...weg]] of Object.entries(schirme)) {
         const merke = n === 'Erster Start' ? Object.entries(localStorage) : []; if (merke.length) leeren();
-        const verbunden = typeof weg.at(-1) === 'boolean' ? weg.pop() : null;
-        await oeffne(hash); if (verbunden !== null) ora(verbunden);
+        const stelle2 = weg.findIndex((x) => typeof x === 'boolean'); const [verbunden = null, dann, wort] = stelle2 < 0 ? [] : weg.splice(stelle2);
+        await oeffne(hash); if (verbunden !== null) ora(verbunden, { direkt: wort !== 'Direkt' });
         if (weg.length) await tippe(...weg);
         if (verbunden !== null) { const soll = verbunden ? 'Mit ORA verbunden' : 'Noch keine Verbindung zu ORA'; await bis(() => steht() === soll && (!weg.includes('Aktualisieren') || links().length)); gleich(`${n}: Zustand`, steht(), soll); }
+        if (dann) { await warte(450); await tippe(dann); await bis(() => d().querySelector('main').textContent.includes(wort)); wahr(`${n}: ${wort}`, d().querySelector('main').textContent.includes(wort)); }
         if (n.startsWith('Installieren')) handy(n.endsWith('iPhone') ? 'iphone' : 'android');
         for (const [b, h] of groessen) {
           rahmen.width = b; rahmen.height = h; await warte(20); wo = `${n} ${modus} ${b}x${h}`;
