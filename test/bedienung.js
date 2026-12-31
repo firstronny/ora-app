@@ -219,6 +219,7 @@ const ablauf = {
   async 'Von ORA holen'() {
     leeren(); await oeffne();
     await tippe('Von ORA holen'); gleich('Schirm', ueberschrift(), 'Von ORA holen');
+    wahr('Wörter wie am Gerät', d().querySelector('main').textContent.includes('GERÄT tippen, dann bei HANDY auf VERBINDEN'));
     const a = finde('ORA-Seite öffnen'); gleich('Adresse', [a.href, a.target], ['http://192.168.4.1/holen', '_blank']);
     // So kommt die Datei vom Geraet: ohne "geaendert", ohne Zeilenumbrueche.
     await waehleDatei(text({ format: 1, name: 'Vom Gerät', pruefungen: Array.from({ length: 8 }, (_, i) => ({ modus: 'abA', wegpunkte: i ? [] : [{ zeit: 60000, strecke: null }, { zeit: 90000, strecke: 780 }] })) }));

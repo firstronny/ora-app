@@ -424,7 +424,7 @@ function hilfe() {
     h('h1', null, 'Roadbook am Handy eintragen, auf ORA fahren'),
     h('ol', null,
       schritt(handy, '1. Eintragen', 'Zeiten und Strecken aus dem Roadbook abtippen. Auch zu Hause, ohne Internet.'),
-      schritt(GERAET + QR, '2. Verbinden', 'Am ORA auf GERÄT und bei VERBINDEN auf QR-CODE tippen, dann den Code mit der Handykamera scannen.'),
+      schritt(GERAET + QR, '2. Verbinden', 'Am ORA auf GERÄT, dann bei HANDY auf VERBINDEN tippen. Den Code mit der Handykamera scannen.'),
       schritt(GERAET + HAKEN, '3. Senden', 'In der App auf „An ORA senden“ tippen und am Gerät bestätigen.')),
     h('section', { class: 'schreibweisen' }, h('h2', null, 'So wird getippt'),
       h('dl', null, [['111', '1:11'], ['82', '1:22, also 82 Sekunden'], ['1:10,5', '1:10,5 mit Zehntel'], ['155', '155 m'], ['0,78', '780 m']]
@@ -475,7 +475,7 @@ function roadbook(rb) {
 // Verbinden geht beim Senden und beim Holen gleich.
 const schritt = (titel, text) => h('li', null, h('div', null, h('h2', null, titel), h('p', null, text)));
 const VERBINDEN = [
-  schritt.bind(null, '1. QR-Code zeigen', 'Am ORA auf GERÄT tippen, dann bei VERBINDEN auf QR-CODE.'),
+  schritt.bind(null, '1. QR-Code zeigen', 'Am ORA auf GERÄT tippen, dann bei HANDY auf VERBINDEN.'),
   schritt.bind(null, '2. Mit der Handykamera scannen', 'Die Meldung antippen und mit dem WLAN verbinden. „Kein Internet“ ist dabei richtig, verbunden bleiben.'),
 ];
 const NOTHILFE = 'Öffnet sich die Seite nicht? Nachsehen, ob das Handy noch im WLAN ORA-… ist, und die mobilen Daten kurz ausschalten.';

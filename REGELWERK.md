@@ -20,8 +20,8 @@ hierher. `ABGLEICH.md` und `APP_KONZEPT.md` liegen dort und sind nicht
 - Weicht das Regelwerk von der Firmware ab, ohne dass es dabeisteht
   (**[Gerät folgt]**), ist das Regelwerk falsch und wird berichtigt.
 
-**Stand.** Abgeglichen mit dem Sketch auf `main`, `ORA_VERSION` **V26.12.14**,
-am 2026-12-25. Wo eine Regel aus dem Gerät stammt, steht die Funktion dabei.
+**Stand.** Abgeglichen mit dem Sketch auf `main`, `ORA_VERSION` **V26.12.19**,
+am 2026-12-31. Wo eine Regel aus dem Gerät stammt, steht die Funktion dabei.
 Ändert sich eine davon, wird hier neu abgeglichen und der Stand erhöht.
 
 **[Gerät folgt]** heißt: Die Regel ist entschieden, das Gerät kennt sie noch
