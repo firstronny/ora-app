@@ -108,7 +108,15 @@ dialog.blatt > * + * { margin-top: 14px; } dialog.blatt .taste, .punkt { width: 
 .zeichen svg { width: 32px; height: 32px; } .zeichen .punkte { transform: rotate(90deg); } .zeichen img { width: 48px; height: 48px; border-radius: 10px; }
 .strich { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 a.taste { text-decoration: none; text-align: center; }
-.senden .was { color: var(--text); font-weight: 500; } .senden .zeichnung { align-self: center; width: 56%; max-width: 220px; }
+.senden .was { color: var(--text); font-weight: 500; }
+.zustand { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-bottom: 8px; } .zustand .zeichnung { width: 46%; max-width: 180px; }
+.zustand p { color: var(--text); font-size: 22px; font-weight: 600; line-height: 1.25; text-align: center; }
+.da .zustand { margin: auto 0; } .da .zustand .zeichnung { width: 56%; max-width: 220px; } .da footer { margin-top: 0; }
+/* Die Antwort kommt meist sofort. Bis dahin nichts zeigen, was gleich wieder verschwindet. */
+@keyframes erst { from { visibility: hidden; } }
+.sucht :is(.zustand, ol, footer) { animation: erst .35s step-end; }
+.ausweg { display: flex; flex-direction: column; align-items: center; font-size: 16px; text-align: center; }
+.verweis { display: flex; align-items: center; min-height: 48px; padding: 0 16px; color: var(--blau); font-size: 17px; font-weight: 600; }
 .senden ol { display: flex; flex-direction: column; gap: 16px; } .senden li p { font-size: 16px; line-height: 1.4; }
 .paar { display: flex; gap: 12px; } .paar .taste { flex: 1; padding: 8px 6px; font-size: 17px; }
 .schreibweisen h2:not(:first-child) { margin: 24px 0 6px; }

@@ -55,6 +55,25 @@ async function doppelt(t) {
   finger(x, y); await warte(120); finger(x, y); await warte(80);
 }
 const gesperrt = (t) => finde(t)?.disabled;
+// Stellt ORA nach: Antwortet es auf die Frage aus REGELWERK 7.6 oder nicht?
+let oraAn = false;
+let gefragt = 0;
+function ora(an) {
+  oraAn = an;
+  w().RTCPeerConnection = class extends EventTarget {
+    constructor(k) { super(); gefragt++; if (k.iceServers[0].urls !== 'stun:192.168.4.1:3478') throw new Error('falsche Adresse'); }
+    createDataChannel() {}
+    async createOffer() { return {}; }
+    async setLocalDescription() {
+      const melde = (candidate) => { const e = new Event('icecandidate'); e.candidate = candidate; this.dispatchEvent(e); };
+      setTimeout(() => { melde({ candidate: 'candidate:1 1 udp 2113937151 x.local 5000 typ host' }); if (oraAn) melde({ candidate: 'candidate:2 1 udp 1677729535 192.0.2.79 20306 typ srflx raddr 0.0.0.0 rport 0' }); else melde(null); }, 5);
+    }
+    close() {}
+  };
+}
+const steht = () => d().querySelector('.zustand')?.textContent;
+const links = () => [...d().querySelectorAll('main a')].map((a) => a.textContent);
+const bis = async (f, ms = 4000) => { for (let t = 0; t < ms && !f(); t += 40) await warte(40); };
 // Tut, als liefe die App auf einem Handy: im Browser oder, mit -app, installiert.
 function handy(art) {
   const app = art.endsWith('-app');
@@ -209,22 +228,56 @@ const ablauf = {
     await tippe('Hilfe'); wahr('Schreibweisen', d().querySelector('main').textContent.includes('So wird getippt')); await tippe('Roadbooks');
   },
   async 'Senden'() {
-    leeren(); ablegen('a', 'Öß °ÿ >?~', [[[45500, 780], [90200]], [], [], [], [], [], [], [[59999900, 999999]]]); await oeffne('#/r/a');
-    await tippe('An ORA senden');
+    leeren(); ablegen('a', 'Öß °ÿ >?~', [[[45500, 780], [90200]], [], [], [], [], [], [], [[59999900, 999999]]]); await oeffne('#/r/a'); ora(true);
+    await tippe('An ORA senden'); await bis(() => steht() === 'Mit ORA verbunden');
+    gleich('verbunden: nur Haken und Senden', [steht(), d().querySelectorAll('ol').length, links(), Boolean(finde('Aktualisieren'))], ['Mit ORA verbunden', 0, ['An ORA senden'], false]);
     const a = finde('An ORA senden'); const [adresse, paket] = a.href.split('#');
     gleich('Adresse', [adresse, a.target, /^[\w-]+$/.test(paket)], ['http://192.168.4.1/empfang', '_blank', true]);
     const x = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(paket.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))));
     gleich('Inhalt', [x.name, x.pruefungen[0].wegpunkte, x.pruefungen[7].wegpunkte], ['Öß °ÿ >?~', [{ zeit: 45500, strecke: 780 }, { zeit: 90200, strecke: null }], [{ zeit: 59999900, strecke: 999999 }]]);
+    await warte(450); a.addEventListener('click', (e) => e.preventDefault()); a.click(); await warte(900);
+    gleich('danach wieder beim Roadbook', w().location.hash, '#/r/a');
+    const vorher = gefragt; await warte(1500); gleich('dort fragt niemand mehr', gefragt, vorher);
+  },
+  async 'Verbindung'() {
+    leeren(); ablegen('a', 'Eins', [[[60000]]]); await oeffne('#/r/a'); ora(false);
+    await tippe('An ORA senden'); await bis(() => steht() !== 'Suche ORA …');
+    gleich('keine Verbindung', [steht(), d().querySelectorAll('ol li').length, links(), gesperrt('Aktualisieren')], ['Noch keine Verbindung zu ORA', 3, [], false]);
+    await tippe('Aktualisieren'); await bis(() => links().length);
+    gleich('vergeblich: Ausweg', [steht(), links()], ['Noch keine Verbindung zu ORA', ['Trotzdem senden']]);
+    wahr('Hinweis', d().querySelector('.ausweg').textContent.includes('mobilen Daten'));
+    oraAn = true; await bis(() => steht() === 'Mit ORA verbunden'); gleich('schaltet von selbst um', [steht(), links()], ['Mit ORA verbunden', ['An ORA senden']]);
+    // Wer im selben Augenblick noch Aktualisieren tippen wollte, sendet nicht.
+    let gegangen = 0; const a = finde('An ORA senden'); a.addEventListener('click', (e) => { if (!e.defaultPrevented) gegangen++; e.preventDefault(); });
+    a.click(); gleich('zu früh', gegangen, 0); await warte(450);
+    oraAn = false; await bis(() => steht() !== 'Mit ORA verbunden', 9000); gleich('und zurück, ohne alten Ausweg', [steht(), links()], ['Noch keine Verbindung zu ORA', []]);
+    oraAn = true; await tippe('Aktualisieren'); await bis(() => steht() === 'Mit ORA verbunden'); gleich('Aktualisieren findet', steht(), 'Mit ORA verbunden');
+    await tippe('Roadbook', 'An ORA senden'); gleich('neu geöffnet, neu gefragt', ['Suche ORA …', 'Mit ORA verbunden'].includes(steht()), true);
+    // Schaltet der Schirm um, waehrend es schon zurueck geht, bleibt er trotzdem gesperrt.
+    await oeffne('#/r/a'); ora(false); await tippe('An ORA senden'); await bis(() => steht() === 'Noch keine Verbindung zu ORA');
+    const echt = w().history.back; w().history.back = () => {}; finde('Roadbook').click(); oraAn = true; await warte(900);
+    gleich('gesperrt, bis der Wechsel da ist', [d().getElementById('app').inert, steht()], [true, 'Noch keine Verbindung zu ORA']); w().history.back = echt;
+    // Ein Blatt bleibt offen, auch wenn sich darunter etwas aendert.
+    await oeffne(); ora(false); await tippe('Von ORA holen'); await bis(() => steht() === 'Noch keine Verbindung zu ORA');
+    await waehleDatei('Unsinn'); gleich('Blatt', blatt(), 'Nicht geöffnet'); oraAn = true; await warte(1800); gleich('Blatt bleibt', blatt(), 'Nicht geöffnet');
+    await tippe('Schließen'); await bis(() => steht() === 'Mit ORA verbunden'); gleich('danach', steht(), 'Mit ORA verbunden');
+    // Ein Browser, der gar nicht fragen darf
+    await oeffne('#/r/a'); w().RTCPeerConnection = undefined; await tippe('An ORA senden'); await warte(50); await tippe('Aktualisieren'); await bis(() => links().length);
+    gleich('ohne Erkennung bleibt der Ausweg', links(), ['Trotzdem senden']);
   },
   async 'Von ORA holen'() {
-    leeren(); await oeffne();
-    await tippe('Von ORA holen'); gleich('Schirm', ueberschrift(), 'Von ORA holen');
-    wahr('Wörter wie am Gerät', d().querySelector('main').textContent.includes('GERÄT tippen, dann bei HANDY auf VERBINDEN'));
+    leeren(); await oeffne(); ora(true);
+    await tippe('Von ORA holen'); await bis(() => steht() === 'Mit ORA verbunden'); gleich('Schirm', [ueberschrift(), steht()], ['Von ORA holen', 'Mit ORA verbunden']);
     const a = finde('ORA-Seite öffnen'); gleich('Adresse', [a.href, a.target], ['http://192.168.4.1/holen', '_blank']);
+    await warte(450); a.addEventListener('click', (e) => e.preventDefault()); a.click();
+    oraAn = false; await bis(() => !steht(), 9000); gleich('ORA wieder aus: die Schritte bleiben', [steht() ?? null, d().querySelectorAll('ol li').length, Boolean(finde('Datei öffnen'))], [null, 2, true]);
     // So kommt die Datei vom Geraet: ohne "geaendert", ohne Zeilenumbrueche.
     await waehleDatei(text({ format: 1, name: 'Vom Gerät', pruefungen: Array.from({ length: 8 }, (_, i) => ({ modus: 'abA', wegpunkte: i ? [] : [{ zeit: 60000, strecke: null }, { zeit: 90000, strecke: 780 }] })) }));
     gleich('hereingeholt', [ueberschrift(), rbs().length, wps(1).length, wps(1)[1].strecke], ['Vom Gerät', 1, 2, 780]);
     await tippe('Roadbooks'); gleich('zurück in der Übersicht', ueberschrift(), 'Von ORA holen');
+    await oeffne(); ora(false); await tippe('Von ORA holen'); await bis(() => steht() === 'Noch keine Verbindung zu ORA');
+    wahr('Wörter wie am Gerät', d().querySelector('main').textContent.includes('GERÄT tippen, dann bei HANDY auf VERBINDEN'));
+    gleich('ohne Verbindung', [links(), Boolean(finde('Aktualisieren')), Boolean(finde('Datei öffnen'))], [[], true, true]);
   },
   // Im Browser eines Handys gibt es nur die Anleitung zum Installieren.
   async 'Installieren'() {
@@ -264,7 +317,7 @@ const ablauf = {
   },
   // Tippt wahllos und prueft nach jedem Schritt, was immer gelten muss.
   async 'Affentest'() {
-    leeren(); ablegen('a', 'Eins', [[[60000, 500], [120000, 900]]]); await oeffne();
+    leeren(); ablegen('a', 'Eins', [[[60000, 500], [120000, 900]]]); await oeffne(); ora(true);
     const geworfen = []; w().addEventListener('error', (e) => geworfen.push(e.message)); w().addEventListener('unhandledrejection', (e) => geworfen.push(String(e.reason)));
     d().addEventListener('click', (x) => { if (x.target.closest('a')) x.preventDefault(); });
     w().HTMLInputElement.prototype.click = () => {}; w().HTMLAnchorElement.prototype.click = () => {};
@@ -282,6 +335,7 @@ const ablauf = {
       if (b.tagName === 'A') { gesendet++; const x = b.href.split('#')[1]; if (x) gleich('Link gilt', R.datensatzPruefen(new TextDecoder().decode(Uint8Array.from(atob(x.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)))).ergebnis, 'angenommen'); } else {
         const [x, y] = stelle(b); w().performance.now = () => zeit;
         zeit += 500; finger(x, y);
+        if (!zufall(4)) oraAn = !oraAn;
         if (!zufall(10)) { zeit += 100; await warte(0); finger(x, y); }          // auch mal doppelt
       }
       // Zurueck-Geste. Nicht vom ersten Schirm aus, das verliesse diese Seite.
@@ -310,10 +364,15 @@ const ablauf = {
     for (const modus of ['abA', 'abschnitt']) {
       leeren(); ablegen('a', 'WWWWWWWWWWWWWWWWWWWWWWWW', [lang, falsch], modus); ablegen('b', 'Ennstal-Classic Tag 2', [lang, lang, lang]);
       const schirme = { Übersicht: [''], Hilfe: ['#/hilfe'], Neu: ['#/neu'], Roadbook: ['#/r/a'], 'Roadbook frei': ['#/r/b'], 'Prüfung lang': ['#/r/a/1'], 'Prüfung rot': ['#/r/a/2'], 'Prüfung leer': ['#/r/a/3'],
-        'Wegpunkt Z': ['#/r/a/1/Z'], 'Wegpunkt rot': ['#/r/a/2/C'], Senden: ['#/r/b/senden'], Menü: ['#/r/b', 'Mehr zu'], Löschen: ['#/r/a', 'Mehr zu', 'Löschen'], Umbenennen: ['#/r/a', 'Mehr zu', 'Umbenennen'], Holen: ['#/holen'], 'Installieren iPhone': [''], 'Installieren Android': [''], 'Erster Start': [''] };
+        'Wegpunkt Z': ['#/r/a/1/Z'], 'Wegpunkt rot': ['#/r/a/2/C'], Menü: ['#/r/b', 'Mehr zu'], Löschen: ['#/r/a', 'Mehr zu', 'Löschen'], Umbenennen: ['#/r/a', 'Mehr zu', 'Umbenennen'], 
+        Senden: ['#/r/b', 'An ORA senden', false], 'Senden vergeblich': ['#/r/b', 'An ORA senden', 'Aktualisieren', false], 'Senden verbunden': ['#/r/b', 'An ORA senden', true],
+        Holen: ['#/hilfe', 'Roadbooks', 'Von ORA holen', false], 'Holen verbunden': ['#/hilfe', 'Roadbooks', 'Von ORA holen', true], 'Installieren iPhone': [''], 'Installieren Android': [''], 'Erster Start': [''] };
       for (const [n, [hash, ...weg]] of Object.entries(schirme)) {
         const merke = n === 'Erster Start' ? Object.entries(localStorage) : []; if (merke.length) leeren();
-        await oeffne(hash); if (weg.length) await tippe(...weg);
+        const verbunden = typeof weg.at(-1) === 'boolean' ? weg.pop() : null;
+        await oeffne(hash); if (verbunden !== null) ora(verbunden);
+        if (weg.length) await tippe(...weg);
+        if (verbunden !== null) { const soll = verbunden ? 'Mit ORA verbunden' : 'Noch keine Verbindung zu ORA'; await bis(() => steht() === soll && (!weg.includes('Aktualisieren') || links().length)); gleich(`${n}: Zustand`, steht(), soll); }
         if (n.startsWith('Installieren')) handy(n.endsWith('iPhone') ? 'iphone' : 'android');
         for (const [b, h] of groessen) {
           rahmen.width = b; rahmen.height = h; await warte(20); wo = `${n} ${modus} ${b}x${h}`;
@@ -340,6 +399,7 @@ const ablauf = {
 };
 
 if (!['localhost', '127.0.0.1'].includes(location.hostname)) aus.textContent = 'Läuft nur auf dem eigenen Rechner: Der Test löscht alle Roadbooks dieser Adresse.';
+else if (history.length > 40) aus.textContent = 'Bitte in einem neuen Tab öffnen: Der Verlauf ist fast voll (50 Einträge), dann führt Zurück aus der Prüfung hinaus.';
 else {
   for (const r of await navigator.serviceWorker?.getRegistrations() ?? []) await r.unregister();
   for (const n of await caches.keys()) await caches.delete(n);

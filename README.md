@@ -25,6 +25,7 @@ Kein Baukasten, kein Übersetzungsschritt: Was hier liegt, läuft so im Browser.
 | `testfaelle.json` | Beispiele zu den Regeln mit erwartetem Ergebnis |
 | `regeln.js` | Setzt das Regelwerk um. Nur hier wird gerechnet und geprüft. |
 | `speicher.js` | Roadbooks im Speicher des Handys |
+| `verbindung.js` | Merkt, ob das Handy im WLAN von ORA ist |
 | `app.js`, `app.css`, `index.html` | Die Schirme |
 | `sw.js`, `manifest.webmanifest`, `symbole/` | Betrieb ohne Internet und als App |
 | `stand.py` | Trägt in `sw.js` ein, dass es eine neue Fassung gibt |
