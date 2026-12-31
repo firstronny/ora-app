@@ -25,7 +25,7 @@ am 2026-12-31. Wo eine Regel aus dem Gerät stammt, steht die Funktion dabei.
 Ändert sich eine davon, wird hier neu abgeglichen und der Stand erhöht.
 
 **[Gerät folgt]** heißt: Die Regel ist entschieden, das Gerät kennt sie noch
-nicht. Zurzeit gilt das für keine. Beim Tippen und Prüfen haben App und
+nicht. Zurzeit gilt das nur für 7.7. Beim Tippen und Prüfen haben App und
 Gerät seit V26.12.10 dieselben Regeln, empfangen kann ORA seit V26.12.13, ein
 Roadbook herausgeben seit V26.12.14. Befunde zur Firmware stehen in Abschnitt 9.
 
@@ -376,15 +376,91 @@ Adresse des Handys taugt nicht: Der Browser ließe die Antwort als doppelt weg.
   Frage nicht stellen dürfen.
 - Am Gerät ändert die Frage nichts, auch nicht die Anzeige `verbunden`.
 
+### 7.7 Direkt holen und senden **[Gerät folgt]**
+
+Ohne Seite von ORA und ohne Datei. 7.4 und 7.5 bleiben, für Handys, die das
+hier nicht zulassen.
+
+Der Weg ist derselbe wie in 7.6, nur stellt der Browser die Frage an einen
+TURN-Server (RFC 8656) unter derselben Adresse, **UDP 3478**. In seinem
+Benutzernamen steht, was die App will, in der zugeteilten Adresse steht die
+Antwort. Je Antwort sind das 14 Bytes. Alle Zahlen: höchstwertiges Byte zuerst.
+
+**Frage.** Beginnt mit `00 03`, ab Byte 4 `21 12 A4 42`, die Bytes 8 bis 19
+sind die Kennung. Danach Felder: Art (2 Bytes), Länge (2 Bytes), Inhalt, auf
+ein Vielfaches von 4 aufgefüllt. Gebraucht wird nur Feld `00 06`, der
+Benutzername, höchstens 509 Zeichen. Eine Frage hat höchstens 640 Bytes. Was
+nicht dazu passt, bleibt ohne Antwort.
+
+**Antwort ohne Benutzername:** `01 13`, Länge, `21 12 A4 42`, Kennung,
+Fehler 401 (`00 09`), `ora` als Bereich (`00 14`) und als Einmalwert
+(`00 15`). Der Browser fragt danach von selbst noch einmal, mit Benutzername.
+
+**Antwort mit Benutzername:** `01 03`, Länge, `21 12 A4 42`, Kennung, dann
+
+| Feld | Inhalt |
+|---|---|
+| `00 16` | `00 02`, Port XOR `21 12`, dann 16 Bytes XOR (`21 12 A4 42` + Kennung). Die 16 Bytes sind `20 01` und die **14 Nutzbytes**, hinten mit 0 aufgefüllt. |
+| `00 20` | fest `00 01 6E 40 E1 12 A6 0D` |
+| `00 0D` | fest `00 00 02 58` |
+| `00 08` | HMAC-SHA1 über alles davor, die Länge im Kopf schon mit diesem Feld gerechnet. Schlüssel ist MD5 von `<Benutzername>:ora:ora`. |
+
+Der Port ist **20306**, bei einer Absage auf `H` **20307**. Beispiele Byte für
+Byte stehen in `testfaelle.json`, Teil `funk`.
+
+**Holen: `H<n>`** gibt das Stück *n* des Pakets, ab 0, je 14 Bytes. Das Paket:
+
+| Bytes | Inhalt |
+|---|---|
+| 0–1 | Länge der Kurzform |
+| 2–5 | CRC-32 der Kurzform (wie in zip) |
+| ab 6 | die Kurzform |
+
+| Kurzform | Inhalt |
+|---|---|
+| 1 Byte | `1`, Nummer dieser Form |
+| 1 Byte, dann Name | Länge und Name in Latin-1. Hat das Roadbook am Gerät keinen, `Vom Gerät` (7.5). |
+| 1 Byte | Eingabeart: Bit 0 steht für Prüfung 1, gesetzt heißt `abschnitt` |
+| 8 Bytes | Zahl der zählenden Wegpunkte je Prüfung |
+| je Wegpunkt 5 Bytes | 20 Bit Zeit in Zehntelsekunden, 20 Bit Strecke in Metern, beides ab A. Nicht getippte Strecke: `FFFFF`. |
+
+Das sind höchstens 1041 Bytes, 75 Stücke. `H0` legt das Paket neu an, alle
+anderen Stücke kommen aus demselben. Stimmt die Prüfsumme nicht, beginnt die
+App von vorn. Was hinausgeht und wann nicht, sagt 7.5. Absage: `1` = ORA ist
+leer, `2` und die Nummer der Prüfung = dort ist eine Strecke rot.
+
+**Senden: `S<id>.<i>.<n>.<Text>`.** Der Text ist der Datensatz aus dem Link in
+7.4, in *n* Stücke geteilt, höchstens 24, *i* ab 0. Jedes Stück außer dem
+letzten hat genau 480 Zeichen. *id* sind vier Zeichen `a`–`z`, `0`–`9`, für
+jedes Senden neue. Reihenfolge und Wiederholung sind egal. Ist das letzte
+Stück da, prüft ORA den Datensatz **einmal**, genau wie bei `/empfang` (7.2).
+Die Nutzbytes der Antwort:
+
+| 1. Byte | heißt |
+|---|---|
+| `0` | es fehlen noch Stücke |
+| `1` | angenommen, ORA fragt am Gerät |
+| `2` | abgelehnt; dann Nummer des Codes nach der Tabelle in 7.2 (`FORMAT_UNBEKANNT` = 1), Prüfung, Buchstabe des Wegpunkts, sonst 0 |
+| `3` | `BESETZT` |
+
+Auf jedes Stück einer schon entschiedenen *id* kommt dieselbe Entscheidung
+noch einmal. Eine neue *id* verwirft ein angefangenes Senden.
+
+- Das Paket und das Empfangene hält ORA nur, solange sein WLAN an ist.
+- Die App fragt höchstens fünf Stücke zugleich. Bleibt eine Antwort aus,
+  fragt sie noch einmal, und klappt es gar nicht, nimmt sie den alten Weg.
+
 ## 8. Testfälle
 
-`testfaelle.json` liegt neben dieser Datei und hat drei Teile:
+`testfaelle.json` liegt neben dieser Datei und hat fünf Teile:
 
 | Teil | prüft | wer prüft |
 |---|---|---|
 | `eingabe` | Schreibweisen (3): Tastenfolge → Millisekunden bzw. Meter | App, mit `test/index.html` |
 | `bearbeiten` | Bearbeiten (4) und Gültigkeit (6): eine Folge von Schritten ab leerer Prüfung → Wegpunkte, was zählt, was rot ist | App, ebenso |
 | `datensatz` | Annehmen und Ablehnen (7.2) | App vor dem Senden **und** ORA beim Empfang: ein Skript schickt jeden Fall übers WLAN an das echte Gerät und vergleicht Code und Meldung |
+| `kurzform` | Datensatz ↔ Paket beim Holen (7.7) | App beim Lesen, ORA beim Schreiben |
+| `funk` | Frage und Antwort Byte für Byte (7.6, 7.7) | ORA, mit einem Skript am Gerät |
 
 Für `eingabe` und `bearbeiten` ist die Firmware die Vorlage, aus der die
 Erwartungen stammen; am Gerät werden sie nicht automatisch geprüft, weil es
