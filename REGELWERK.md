@@ -25,7 +25,7 @@ am 2026-12-31. Wo eine Regel aus dem Gerät stammt, steht die Funktion dabei.
 Ändert sich eine davon, wird hier neu abgeglichen und der Stand erhöht.
 
 **[Gerät folgt]** heißt: Die Regel ist entschieden, das Gerät kennt sie noch
-nicht. Zurzeit gilt das für keine. Beim Tippen und Prüfen haben App und
+nicht. Zurzeit gilt das nur für 7.6. Beim Tippen und Prüfen haben App und
 Gerät seit V26.12.10 dieselben Regeln, empfangen kann ORA seit V26.12.13, ein
 Roadbook herausgeben seit V26.12.14. Befunde zur Firmware stehen in Abschnitt 9.
 
@@ -348,6 +348,33 @@ abgelegte App gibt.
   an und geht nicht mit hinaus.
 - Am Gerät ändert das Holen nichts, auch nicht den Merker „seit der letzten
   Übertragung geändert“.
+
+### 7.6 Verbindung erkennen **[Gerät folgt]**
+
+Auf „An ORA senden“ und „Von ORA holen“ zeigt die App, ob das Handy gerade im
+WLAN von ORA ist. Eine gewöhnliche Anfrage an `http://192.168.4.1` darf sie
+dafür nicht stellen, Browser sperren das für Seiten mit `https`. Erlaubt ist
+die Frage, die der Browser für Videogespräche an einen STUN-Server stellt
+(RFC 8489), und die beantwortet ORA:
+
+- ORA lauscht auf **UDP, Port 3478**, genau so lange, wie sein WLAN an ist.
+- **Frage:** mindestens 20 Bytes, beginnt mit `00 01`, ab Byte 4 steht
+  `21 12 A4 42`. Alles andere bleibt ohne Antwort.
+- **Antwort, 32 Bytes:** `01 01 00 0C 21 12 A4 42`, dann die Bytes 8 bis 19
+  der Frage unverändert, dann `00 20 00 08 00 01 6E 40 E1 12 A6 0D`.
+  Sie geht an Adresse und Port, von denen die Frage kam.
+
+Das Ende der Antwort bedeutet Adresse `192.0.2.79`, Port `20306`. Diese
+Adresse gibt es im Internet nicht, daran erkennt die App ORA. Die echte
+Adresse des Handys taugt nicht: Der Browser ließe die Antwort als doppelt weg.
+
+- Verbunden ist, wer diese Antwort bekommt. Gefragt wird nur, solange einer
+  der beiden Schirme offen ist, etwa jede zweite Sekunde. Eine einzelne
+  ausgebliebene Antwort zählt nicht, erst die zweite hintereinander.
+- Ohne Verbindung bietet die App das Senden nicht an. Hat „Aktualisieren“
+  nichts gefunden, bleibt „Trotzdem senden“ als Ausweg für Handys, die die
+  Frage nicht stellen dürfen.
+- Am Gerät ändert die Frage nichts, auch nicht die Anzeige `verbunden`.
 
 ## 8. Testfälle
 
