@@ -20,12 +20,12 @@ hierher. `ABGLEICH.md` und `APP_KONZEPT.md` liegen dort und sind nicht
 - Weicht das Regelwerk von der Firmware ab, ohne dass es dabeisteht
   (**[Gerät folgt]**), ist das Regelwerk falsch und wird berichtigt.
 
-**Stand.** Abgeglichen mit dem Sketch auf `main`, `ORA_VERSION` **V26.12.20**,
+**Stand.** Abgeglichen mit dem Sketch auf `main`, `ORA_VERSION` **V26.12.21**,
 am 2026-12-31. Wo eine Regel aus dem Gerät stammt, steht die Funktion dabei.
 Ändert sich eine davon, wird hier neu abgeglichen und der Stand erhöht.
 
 **[Gerät folgt]** heißt: Die Regel ist entschieden, das Gerät kennt sie noch
-nicht. Zurzeit gilt das nur für 7.7. Beim Tippen und Prüfen haben App und
+nicht. Zurzeit gilt das für keine. Beim Tippen und Prüfen haben App und
 Gerät seit V26.12.10 dieselben Regeln, empfangen kann ORA seit V26.12.13, ein
 Roadbook herausgeben seit V26.12.14. Befunde zur Firmware stehen in Abschnitt 9.
 
@@ -376,9 +376,9 @@ Adresse des Handys taugt nicht: Der Browser ließe die Antwort als doppelt weg.
   Frage nicht stellen dürfen.
 - Am Gerät ändert die Frage nichts, auch nicht die Anzeige `verbunden`.
 
-### 7.7 Direkt holen und senden **[Gerät folgt]**
+### 7.7 Direkt holen und senden
 
-Ohne Seite von ORA und ohne Datei. 7.4 und 7.5 bleiben, für Handys, die das
+Seit V26.12.21. Ohne Seite von ORA und ohne Datei. 7.4 und 7.5 bleiben, für Handys, die das
 hier nicht zulassen.
 
 Der Weg ist derselbe wie in 7.6, nur stellt der Browser die Frage an einen
@@ -444,8 +444,13 @@ Die Nutzbytes der Antwort:
 | `3` | `BESETZT` |
 
 Auf jedes Stück einer schon entschiedenen *id* kommt dieselbe Entscheidung
-noch einmal. Eine neue *id* verwirft ein angefangenes Senden.
+noch einmal, für die letzten vier. Auch `BESETZT` ist eine Entscheidung: Ein
+neuer Versuch braucht eine neue *id*. Eine neue *id* verwirft ein angefangenes
+Senden. Lässt sich der Text nicht entziffern, heißt es `2` mit `AUFBAU`.
 
+- Ein Auftrag, der nicht passt, bleibt ohne Antwort: ein anderer Buchstabe,
+  *n* über 24, *i* nicht kleiner als *n*, ein zu langes Stück, `H` über das
+  Paket hinaus oder vor `H0`.
 - Das Paket und das Empfangene hält ORA nur, solange sein WLAN an ist.
 - Die App fragt höchstens fünf Stücke zugleich. Bleibt eine Antwort aus,
   fragt sie noch einmal, und klappt es gar nicht, nimmt sie den alten Weg.

@@ -11,7 +11,7 @@ sich dort allein die installierte App, am PC auch der Browser.
 **<https://firstronny.github.io/ora-app/>**
 
 Gesendet und geholt wird direkt über das WLAN von ORA, ohne Umweg über eine
-Seite oder eine Datei (`REGELWERK.md` 7.7); bestätigt wird am Gerät. Lässt ein
+Seite oder eine Datei (`REGELWERK.md` 7.7), ab Firmware V26.12.21; bestätigt wird am Gerät. Lässt ein
 Handy das nicht zu, öffnet die App die Seite des Geräts, und der Rückweg läuft
 über eine Datei.
 
