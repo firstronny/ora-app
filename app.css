@@ -1,4 +1,4 @@
-/* ORA-App. Farben nach schirmprobe/STILREGELN.md 7: Blau ist die
+/* ORA-App. Farben wie am Geraet: Blau ist die
    Haupthandlung, Amber die Pruefung und Gerechnetes, Weiss Werte, Grau
    Nebenangaben, Rot nur, was nicht gelten kann. Schrift: die des Handys,
    nichts nachzuladen. */
@@ -98,12 +98,15 @@ nav { margin-top: auto; display: grid; grid-template-columns: 84px 1fr 84px; gap
 dialog.blatt { width: 100%; max-width: 520px; max-height: 92dvh; margin: auto auto 0; padding: 24px 16px max(24px, env(safe-area-inset-bottom)); border: 0; border-top: 1px solid var(--rahmen); border-radius: 20px 20px 0 0; background: var(--blatt); color: var(--text); overflow-y: auto; }
 dialog.blatt::backdrop { background: rgb(0 0 0 / .65); }
 dialog.blatt > * + * { margin-top: 14px; } dialog.blatt .taste, .punkt { width: 100%; } dialog h2 { font-size: 23px; }
-.punkt { display: flex; flex-direction: column; justify-content: center; min-height: 60px; padding: 8px 14px; border: 1px solid var(--rahmen); border-radius: 12px; font-size: 19px; font-weight: 500; text-align: left; }
+.punkt { display: flex; flex-direction: column; justify-content: center; min-height: 60px; padding: 8px 14px; border: 1px solid var(--rahmen); border-radius: 12px; font-size: 19px; font-weight: 500; text-align: left; overflow-wrap: anywhere; }
 .punkt:disabled { color: var(--aus); border-color: var(--linie); }
 
 .kasten { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1px solid var(--amber); border-radius: 12px; } .kasten h2 { color: var(--amber); }
 .hilfe { gap: 28px; } .hilfe ol { display: flex; flex-direction: column; gap: 28px; } .hilfe li { display: flex; align-items: center; gap: 14px; } .hilfe li div { display: flex; flex-direction: column; gap: 4px; } .hilfe li p { font-size: 16px; line-height: 1.4; }
 .zeichnung { width: 33%; max-width: 128px; }
+.zeichen { display: flex; align-items: center; justify-content: center; flex: none; width: 64px; height: 64px; border: 1px solid var(--linie); border-radius: 14px; background: var(--flaeche); color: var(--blau); }
+.zeichen svg { width: 32px; height: 32px; } .zeichen .punkte { transform: rotate(90deg); } .zeichen img { width: 48px; height: 48px; border-radius: 10px; }
+.strich { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 a.taste { text-decoration: none; text-align: center; }
 .senden .was { color: var(--text); font-weight: 500; } .senden .zeichnung { align-self: center; width: 56%; max-width: 220px; }
 .senden ol { display: flex; flex-direction: column; gap: 16px; } .senden li p { font-size: 16px; line-height: 1.4; }

@@ -116,6 +116,12 @@ function hinauf(ziel) {
 function zeichnen() {
   for (const d of document.querySelectorAll('dialog')) d.remove();
   tastatur = null;
+  if (nurInstallieren()) {
+    if (neueFassung) { location.reload(); return; }
+    wurzel.replaceChildren(installieren());
+    wurzel.inert = false;
+    return;
+  }
   if (leiste && leiste.ort !== ort()) leiste = null;
   const [, was, id, nr, wp] = ort().split('/');
   let schirm = null;
@@ -317,43 +323,84 @@ function annehmen(text) {
 }
 
 // --- Installieren ----------------------------------------------------------
-// Auf dem iPhone hat die App auf dem Home-Bildschirm einen eigenen Speicher.
-// Wer vorher im Browser eintraegt, findet es dort nicht wieder. Darum steht
-// der Hinweis vor dem ersten Roadbook und nicht erst danach.
+// Am Handy laesst sich nur die installierte App bedienen, im Browser steht
+// allein, wie man sie installiert. Der Grund ist das iPhone: Dort hat die App
+// auf dem Home-Bildschirm einen eigenen Speicher, und was im Browser entsteht,
+// findet man in ihr nicht wieder. Am PC bleibt der Browser benutzbar.
 
-let angebot = null;
-const auffrischenWennRuhig = () => { if (ort() === '#/' && !document.querySelector('dialog')) zeichnen(); };
+let angebot = null;          // Chrome bietet das Installieren selbst an, oft erst nach einer Weile
+let ebenInstalliert = false;
+const istApp = () => navigator.standalone === true
+  || ['standalone', 'minimal-ui', 'fullscreen'].some((m) => matchMedia(`(display-mode: ${m})`).matches);
+const nurInstallieren = () => matchMedia('(pointer: coarse)').matches && !istApp();
+const auffrischenWennRuhig = () => { if ((ort() === '#/' || nurInstallieren()) && !document.querySelector('dialog')) zeichnen(); };
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); angebot = e; auffrischenWennRuhig(); });
-addEventListener('appinstalled', () => { angebot = null; auffrischenWennRuhig(); });
+addEventListener('appinstalled', () => { angebot = null; ebenInstalliert = true; auffrischenWennRuhig(); });
+
+const zeichen = (inhalt) => h('span', { class: 'zeichen' }, inhalt);
+const TEILEN = '<path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/>';
+const DAZU = '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/>';
 
 function installieren() {
-  const istApp = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-  if (istApp || !matchMedia('(pointer: coarse)').matches) return null;
   const iphone = 'standalone' in navigator;
-  let wie = 'Oben im Menü des Browsers auf „App installieren“ oder „Zum Startbildschirm“ tippen.';
-  if (iphone) wie = 'Im Browser auf das Teilen-Symbol tippen, dann auf „Zum Home-Bildschirm“. Roadbooks, die hier im Browser entstehen, wandern nicht mit.';
-  if (angebot) wie = 'Danach öffnet sie sich mit einem Tipp, auch ohne Internet.';
-  return h('section', { class: 'kasten' }, h('h2', null, 'Zuerst als App ablegen'), h('p', null, wie),
-    angebot && taste('App installieren', async () => { await angebot.prompt(); angebot = null; zeichnen(); }, 'rahmen blau'));
+  const wo = iphone ? 'Home-Bildschirm' : 'Startbildschirm';
+  const schritte = [];
+  if (iphone) {
+    schritte.push([bild('strich', 24, 24, TEILEN), 'Auf Teilen tippen', 'Fehlt das Zeichen, zuerst auf die drei Punkte.'],
+      [bild('strich', 24, 24, DAZU), '„Zum Home-Bildschirm“ wählen', '„Als Web-App öffnen“ eingeschaltet lassen.']);
+  } else if (angebot) schritte.push([bild('strich', 24, 24, DAZU), 'App installieren', 'Unten tippen und bestätigen.']);
+  else if (!ebenInstalliert) schritte.push([punkte(), 'Menü des Browsers öffnen', 'Dort auf „App installieren“ oder „Zum Startbildschirm“ tippen.']);
+  schritte.push([h('img', { src: 'symbole/ora-192.png', alt: '' }), `ORA vom ${wo} öffnen`, ebenInstalliert ? 'Das Symbol erscheint gleich. Beim ersten Mal noch mit Internet öffnen.' : 'Beim ersten Mal noch mit Internet.']);
+
+  return h('main', { class: 'hilfe' },
+    h('h1', null, ebenInstalliert ? 'Die App ist installiert' : 'Zuerst die App installieren'),
+    h('ol', null, schritte.map(([z, titel, text], i) => h('li', null, zeichen(z),
+      h('div', null, h('h2', null, schritte.length > 1 ? `${i + 1}. ${titel}` : titel), h('p', null, text))))),
+    angebot && taste('App installieren', async () => {
+      const a = angebot;
+      angebot = null;                        // gilt nur einmal
+      // Zugesagt heisst: Das Symbol kommt gleich. appinstalled meldet sich erst danach.
+      try { ebenInstalliert = (await a.prompt())?.outcome === 'accepted'; } catch { /* der Browser will gerade nicht: dann ueber sein Menue */ }
+      zeichnen();
+    }),
+    nochHier(iphone),
+    !ebenInstalliert && h('footer', null, h('h2', null, 'Schon installiert?'), h('p', null, `Dann ORA vom ${wo} öffnen, nicht hier.`),
+      h('p', null, `Klappt es nicht? Diese Seite in ${iphone ? 'Safari' : 'Chrome'} öffnen.`)));
+}
+
+// Was frueher hier im Browser entstanden ist. Am Android sieht die App
+// denselben Speicher, am iPhone kommt es nur als Datei hinueber.
+function nochHier(iphone) {
+  const liste = iphone && S.geht() ? S.alle() : [];
+  return liste.length > 0 && h('section', { class: 'kasten' }, h('h2', null, 'Hier liegen noch Roadbooks'),
+    h('p', null, 'Als Datei sichern, dann in der App auf „Datei öffnen“ tippen.'),
+    liste.map((rb) => {
+      const grund = R.hindernis(rb);
+      return h('button', { type: 'button', class: 'punkt', disabled: Boolean(grund), onclick: () => teilen(rb) }, rb.name, h('small', null, grund ?? inhaltText(rb)));
+    }));
 }
 
 // --- Schirme ---------------------------------------------------------------
 
 function roadbooks() {
   const liste = S.alle();
-  if (!liste.length) return hilfe(true);
+  const oben = kopf(h('h1', null, 'Meine Roadbooks'), h('button', { type: 'button', class: 'eck', 'aria-label': 'Hilfe', onclick: () => gehe('#/hilfe') }, '?'));
+  // Beim ersten Mal nur die drei Wege. Erklaert wird erst dort, wo es dran ist.
+  if (!liste.length) {
+    return h('main', null, oben, h('p', null, 'Noch keines da.'),
+      h('footer', null, taste('Roadbook anlegen', () => gehe('#/neu')), dateiTaste(), holenTaste()));
+  }
   return h('main', null,
-    kopf(h('h1', null, 'Meine Roadbooks'), h('button', { type: 'button', class: 'eck', 'aria-label': 'Hilfe', onclick: () => gehe('#/hilfe') }, '?')),
-    installieren(),
+    oben,
     h('ul', null, liste.map((rb) => h('li', { class: 'karte' },
       h('button', { type: 'button', class: 'haupt', onclick: () => gehe(`#/r/${rb.id}`) },
         h('b', null, rb.name), h('small', null, inhaltText(rb)), h('small', null, `geändert ${datumText(rb.geaendert)}`)),
       h('button', { type: 'button', class: 'eck', 'aria-label': `Mehr zu ${rb.name}`, onclick: () => menue(rb) }, punkte())))),
-    h('footer', null, taste('Neues Roadbook', () => gehe('#/neu')), hereinholen()));
+    h('footer', null, taste('Neues Roadbook', () => gehe('#/neu')), h('div', { class: 'paar' }, dateiTaste(), holenTaste())));
 }
 
-const hereinholen = () => h('div', { class: 'paar' }, taste('Datei öffnen', dateiOeffnen, 'rahmen'),
-  taste('Von ORA holen', () => gehe('#/holen'), 'rahmen'));
+const dateiTaste = () => taste('Datei öffnen', dateiOeffnen, 'rahmen');
+const holenTaste = () => taste('Von ORA holen', () => gehe('#/holen'), 'rahmen');
 
 // Zeichnungen, 150 x 105
 const GERAET = '<rect x="2" y="2" width="146" height="101" rx="12" fill="#2a2f36" stroke="#4a525c" stroke-width="2"/><rect x="12" y="12" width="126" height="81" rx="3" fill="#000"/>';
@@ -368,26 +415,23 @@ const QR = (() => {
   return `<rect x="41" y="18.5" width="68" height="68" fill="#fff"/><path transform="translate(45.5 23) scale(3.1)" shape-rendering="crispEdges" d="${punkte}" fill="#000"/>`;
 })();
 
-function hilfe(erster) {
+function hilfe() {
   const T = [0, 1, 2, 3].flatMap((j) => [0, 1, 2].map((i) => `<rect x="${57 + i * 13}" y="${44 + j * 13}" width="10" height="10" rx="2" fill="#4a525c"/>`)).join('');
   const handy = `<rect x="47" y="2" width="56" height="101" rx="9" fill="#0d1216" stroke="#4a525c" stroke-width="2"/><rect x="55" y="14" width="40" height="22" rx="3" fill="#071722" stroke="#4db8ff" stroke-width="2"/>${T}`;
   const schritt = (zeichnung, titel, text) => h('li', null, bild('zeichnung', 150, 105, zeichnung), h('div', null, h('h2', null, titel), h('p', null, text)));
   return h('main', { class: 'hilfe' },
-    erster ? null : kopf(zurueckTaste('Roadbooks', '#/')),
+    kopf(zurueckTaste('Roadbooks', '#/')),
     h('h1', null, 'Roadbook am Handy eintragen, auf ORA fahren'),
-    installieren(),
     h('ol', null,
       schritt(handy, '1. Eintragen', 'Zeiten und Strecken aus dem Roadbook abtippen. Auch zu Hause, ohne Internet.'),
       schritt(GERAET + QR, '2. Verbinden', 'Am ORA auf GERÄT und bei VERBINDEN auf QR-CODE tippen, dann den Code mit der Handykamera scannen.'),
       schritt(GERAET + HAKEN, '3. Senden', 'In der App auf „An ORA senden“ tippen und am Gerät bestätigen.')),
-    erster
-      ? h('footer', null, taste('Erstes Roadbook anlegen', () => gehe('#/neu')), hereinholen())
-      : h('section', { class: 'schreibweisen' }, h('h2', null, 'So wird getippt'),
-        h('dl', null, [['111', '1:11'], ['82', '1:22, also 82 Sekunden'], ['1:10,5', '1:10,5 mit Zehntel'], ['155', '155 m'], ['0,78', '780 m']]
-          .map(([a, b]) => h('div', null, h('dt', null, a), h('dd', null, b)))),
-        h('h2', null, 'Sichern und weitergeben'),
-        h('p', null, 'Die Roadbooks liegen nur auf diesem Handy. „Teilen“ hinter den drei Punkten macht eine Datei daraus, für den Beifahrer oder als Sicherung. Was am Gerät eingetippt wurde, kommt mit „Von ORA holen“ aufs Handy.'),
-        fassung()));
+    h('section', { class: 'schreibweisen' }, h('h2', null, 'So wird getippt'),
+      h('dl', null, [['111', '1:11'], ['82', '1:22, also 82 Sekunden'], ['1:10,5', '1:10,5 mit Zehntel'], ['155', '155 m'], ['0,78', '780 m']]
+        .map(([a, b]) => h('div', null, h('dt', null, a), h('dd', null, b)))),
+      h('h2', null, 'Sichern und weitergeben'),
+      h('p', null, 'Die Roadbooks liegen nur auf diesem Handy. „Teilen“ hinter den drei Punkten macht eine Datei daraus, für den Beifahrer oder als Sicherung. Was am Gerät eingetippt wurde, kommt mit „Von ORA holen“ aufs Handy.'),
+      fassung()));
 }
 
 // Welche Fassung laeuft, fuer Rueckfragen. Steht im Namen des Lagers (sw.js).
@@ -465,7 +509,7 @@ function holen() {
       schritt('4. Öffnen', 'Zurück in die App, auf „Datei öffnen“ tippen und die Datei wählen. Sie liegt meist unter Downloads.')),
     h('footer', null,
       h('a', { class: 'taste', href: R.ORA_HOLEN, target: '_blank', rel: 'noopener' }, 'ORA-Seite öffnen'),
-      taste('Datei öffnen', dateiOeffnen, 'rahmen'),
+      dateiTaste(),
       h('p', { class: 'grund' }, NOTHILFE)));
 }
 
@@ -628,7 +672,7 @@ if ('serviceWorker' in navigator) {
   }, () => { /* ohne Netz oder in einem Browser, der das sperrt: laeuft trotzdem */ });
 }
 
-if (S.geht()) zeichnen();
+if (nurInstallieren() || S.geht()) zeichnen();
 else {
   wurzel.replaceChildren(h('main', null, h('h1', null, 'Dieser Browser speichert nichts'),
     h('p', null, 'ORA legt die Roadbooks auf dem Handy ab, das ist hier gesperrt. Bitte in den Einstellungen des Browsers Cookies und Websitedaten erlauben, oder das private Fenster verlassen.')));

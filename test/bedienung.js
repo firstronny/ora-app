@@ -55,6 +55,13 @@ async function doppelt(t) {
   finger(x, y); await warte(120); finger(x, y); await warte(80);
 }
 const gesperrt = (t) => finde(t)?.disabled;
+// Tut, als liefe die App auf einem Handy: im Browser oder, mit -app, installiert.
+function handy(art) {
+  const app = art.endsWith('-app');
+  if (art.startsWith('iphone')) w().navigator.standalone = app;
+  w().matchMedia = (q) => ({ matches: q.includes('coarse') || (app && art.startsWith('android') && q.includes('standalone')) });
+  w().dispatchEvent(new (w().PopStateEvent)('popstate'));
+}
 const ziffern = (s) => tippe(...[...s].map((z) => (z === ',' ? (finde('Komma') ? 'Komma' : 'Doppelpunkt') : z === ':' ? 'Doppelpunkt' : z)));
 const ueberschrift = () => d().querySelector('main h1')?.textContent;
 const blatt = () => d().querySelector('dialog h2')?.textContent;
@@ -102,8 +109,9 @@ async function name(n, extra = {}) {
 const ablauf = {
   async 'Anlegen und Name'() {
     leeren(); await oeffne();
-    wahr('Erster Start erklärt', ueberschrift().startsWith('Roadbook am Handy'));
-    await tippe('Erstes Roadbook anlegen');
+    const tasten = [...d().querySelectorAll('footer button')].map((b) => b.textContent);
+    gleich('Erster Start: nur die drei Wege', [ueberschrift(), tasten, d().querySelectorAll('li').length], ['Meine Roadbooks', ['Roadbook anlegen', 'Datei öffnen', 'Von ORA holen'], 0]);
+    await tippe('Roadbook anlegen');
     wahr('ohne Name gesperrt', gesperrt('Anlegen'));
     await name('   '); wahr('nur Leerzeichen gesperrt', gesperrt('Anlegen'));
     gleich('Zeichen gesäubert', await name('Rallye „Süd“ – Tag 1🚗'), 'Rallye "Süd" - Tag 1');
@@ -217,6 +225,33 @@ const ablauf = {
     gleich('hereingeholt', [ueberschrift(), rbs().length, wps(1).length, wps(1)[1].strecke], ['Vom Gerät', 1, 2, 780]);
     await tippe('Roadbooks'); gleich('zurück in der Übersicht', ueberschrift(), 'Von ORA holen');
   },
+  // Im Browser eines Handys gibt es nur die Anleitung zum Installieren.
+  async 'Installieren'() {
+    leeren(); ablegen('a', 'Altes', [[[60000, 500]]]); ablegen('b', 'Leeres', []);
+    const tasten = () => [...d().querySelectorAll('button, a')].map((b) => b.childNodes[0].textContent);
+    const zeigt = (x) => d().querySelector('main').textContent.includes(x);
+    for (const ziel of ['', '#/r/a', '#/r/a/1/B', '#/neu', '#/quatsch']) {
+      await oeffne(ziel); handy('android');
+      gleich(`Android ${ziel}`, [ueberschrift(), tasten()], ['Zuerst die App installieren', []]);
+    }
+    wahr('Weg übers Menü', zeigt('Menü des Browsers') && zeigt('Startbildschirm') && zeigt('Chrome'));
+    const bietet = (prompt) => { const e = new (w().Event)('beforeinstallprompt'); e.prompt = prompt; w().dispatchEvent(e); };
+    let gefragt = 0;
+    bietet(async () => { gefragt++; return { outcome: 'dismissed' }; }); gleich('Taste erscheint', tasten(), ['App installieren']);
+    await tippe('App installieren'); gleich('gefragt, danach wieder übers Menü', [gefragt, tasten(), zeigt('Menü des Browsers')], [1, [], true]);
+    bietet(async () => { throw new Error('nicht jetzt'); }); await tippe('App installieren'); gleich('Absage des Browsers', [tasten(), zeigt('Menü des Browsers')], [[], true]);
+    bietet(async () => ({ outcome: 'accepted' })); await tippe('App installieren'); gleich('zugesagt', [ueberschrift(), tasten(), zeigt('Menü des Browsers')], ['Die App ist installiert', [], false]);
+    await oeffne(); handy('android'); w().dispatchEvent(new (w().Event)('appinstalled')); gleich('übers Menü installiert', [ueberschrift(), zeigt('Menü des Browsers')], ['Die App ist installiert', false]);
+
+    await oeffne(); handy('iphone');
+    wahr('iPhone', zeigt('Auf Teilen tippen') && zeigt('„Zum Home-Bildschirm“ wählen') && zeigt('Safari') && !zeigt('Startbildschirm'));
+    gleich('was hier noch liegt', [tasten().sort(), gesperrt('Leeres'), gesperrt('Altes')], [['Altes', 'Leeres'], true, false]);
+    let datei = null; w().navigator.canShare = () => true; w().navigator.share = async (x) => { [datei] = x.files; };
+    await tippe('Altes'); await warte(30); gleich('als Datei', [datei.name, R.datensatzPruefen(await datei.text()).ergebnis], ['Altes.ora.txt', 'angenommen']);
+    leeren(); await oeffne(); handy('iphone'); gleich('nichts mehr da', [tasten(), zeigt('Hier liegen')], [[], false]);
+
+    for (const [was, art] of [['iPhone', 'iphone-app'], ['Android', 'android-app']]) { await oeffne(); handy(art); gleich(`installiert, ${was}`, [ueberschrift(), tasten().includes('Roadbook anlegen')], ['Meine Roadbooks', true]); }
+  },
   async 'Speicher und falsche Orte'() {
     leeren(); ablegen('a', 'Eins', [[[60000]]]); localStorage.setItem('ora.roadbook.kaputt', '{"x":'); await oeffne();
     gleich('Beschädigtes stört nicht', d().querySelectorAll('.karte').length, 1);
@@ -274,9 +309,11 @@ const ablauf = {
     for (const modus of ['abA', 'abschnitt']) {
       leeren(); ablegen('a', 'WWWWWWWWWWWWWWWWWWWWWWWW', [lang, falsch], modus); ablegen('b', 'Ennstal-Classic Tag 2', [lang, lang, lang]);
       const schirme = { Übersicht: [''], Hilfe: ['#/hilfe'], Neu: ['#/neu'], Roadbook: ['#/r/a'], 'Roadbook frei': ['#/r/b'], 'Prüfung lang': ['#/r/a/1'], 'Prüfung rot': ['#/r/a/2'], 'Prüfung leer': ['#/r/a/3'],
-        'Wegpunkt Z': ['#/r/a/1/Z'], 'Wegpunkt rot': ['#/r/a/2/C'], Senden: ['#/r/b/senden'], Menü: ['#/r/b', 'Mehr zu'], Löschen: ['#/r/a', 'Mehr zu', 'Löschen'], Umbenennen: ['#/r/a', 'Mehr zu', 'Umbenennen'], Holen: ['#/holen'] };
+        'Wegpunkt Z': ['#/r/a/1/Z'], 'Wegpunkt rot': ['#/r/a/2/C'], Senden: ['#/r/b/senden'], Menü: ['#/r/b', 'Mehr zu'], Löschen: ['#/r/a', 'Mehr zu', 'Löschen'], Umbenennen: ['#/r/a', 'Mehr zu', 'Umbenennen'], Holen: ['#/holen'], 'Installieren iPhone': [''], 'Installieren Android': [''], 'Erster Start': [''] };
       for (const [n, [hash, ...weg]] of Object.entries(schirme)) {
+        const merke = n === 'Erster Start' ? Object.entries(localStorage) : []; if (merke.length) leeren();
         await oeffne(hash); if (weg.length) await tippe(...weg);
+        if (n.startsWith('Installieren')) handy(n.endsWith('iPhone') ? 'iphone' : 'android');
         for (const [b, h] of groessen) {
           rahmen.width = b; rahmen.height = h; await warte(20); wo = `${n} ${modus} ${b}x${h}`;
           const boden = d().querySelector('dialog') ?? d().querySelector('main');
@@ -295,7 +332,7 @@ const ablauf = {
           }
           if (n.startsWith('Wegpunkt')) wahr('Ziffernfeld ganz zu sehen', d().querySelector('nav').getBoundingClientRect().bottom <= h + 1);
         }
-        rahmen.width = 390; rahmen.height = 844;
+        rahmen.width = 390; rahmen.height = 844; merke.forEach(([k, x]) => localStorage.setItem(k, x));
       }
     }
   },

@@ -5,6 +5,9 @@ weitergeben. Eine Web-App für Android und iPhone: einmal mit Internet
 öffnen, auf den Home-Bildschirm legen, danach läuft sie ohne Netz. Kein
 Konto, keine Cloud, die Roadbooks liegen nur auf dem Handy.
 
+Im Browser eines Handys steht nur, wie man sie installiert. Bedienen lässt
+sich dort allein die installierte App, am PC auch der Browser.
+
 **<https://firstronny.github.io/ora-app/>**
 
 Gesendet wird über das WLAN von ORA: Die App öffnet die Seite des Geräts und
