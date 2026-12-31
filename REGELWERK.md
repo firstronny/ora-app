@@ -20,12 +20,12 @@ hierher. `ABGLEICH.md` und `APP_KONZEPT.md` liegen dort und sind nicht
 - Weicht das Regelwerk von der Firmware ab, ohne dass es dabeisteht
   (**[Gerät folgt]**), ist das Regelwerk falsch und wird berichtigt.
 
-**Stand.** Abgeglichen mit dem Sketch auf `main`, `ORA_VERSION` **V26.12.19**,
+**Stand.** Abgeglichen mit dem Sketch auf `main`, `ORA_VERSION` **V26.12.20**,
 am 2026-12-31. Wo eine Regel aus dem Gerät stammt, steht die Funktion dabei.
 Ändert sich eine davon, wird hier neu abgeglichen und der Stand erhöht.
 
 **[Gerät folgt]** heißt: Die Regel ist entschieden, das Gerät kennt sie noch
-nicht. Zurzeit gilt das nur für 7.6. Beim Tippen und Prüfen haben App und
+nicht. Zurzeit gilt das für keine. Beim Tippen und Prüfen haben App und
 Gerät seit V26.12.10 dieselben Regeln, empfangen kann ORA seit V26.12.13, ein
 Roadbook herausgeben seit V26.12.14. Befunde zur Firmware stehen in Abschnitt 9.
 
@@ -349,13 +349,13 @@ abgelegte App gibt.
 - Am Gerät ändert das Holen nichts, auch nicht den Merker „seit der letzten
   Übertragung geändert“.
 
-### 7.6 Verbindung erkennen **[Gerät folgt]**
+### 7.6 Verbindung erkennen
 
 Auf „An ORA senden“ und „Von ORA holen“ zeigt die App, ob das Handy gerade im
 WLAN von ORA ist. Eine gewöhnliche Anfrage an `http://192.168.4.1` darf sie
 dafür nicht stellen, Browser sperren das für Seiten mit `https`. Erlaubt ist
 die Frage, die der Browser für Videogespräche an einen STUN-Server stellt
-(RFC 8489), und die beantwortet ORA:
+(RFC 8489), und die beantwortet ORA seit V26.12.20:
 
 - ORA lauscht auf **UDP, Port 3478**, genau so lange, wie sein WLAN an ist.
 - **Frage:** mindestens 20 Bytes, beginnt mit `00 01`, ab Byte 4 steht
