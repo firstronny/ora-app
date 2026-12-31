@@ -1,9 +1,9 @@
 // Damit die App ohne Internet laeuft: Beim ersten Oeffnen legt sie alle ihre
 // Dateien im Handy ab und nimmt sie danach von dort. STAND aendert sich mit
 // dem Inhalt (python stand.py), daran merkt das Handy eine neue Fassung.
-const STAND = 'dfc475db176a';
+const STAND = '563826530fe5';
 const DATUM = '2026-12-31';
-const SUMME = 'd5a4be4c332c4b7f1a093502769396538a12149cf94e4514e754c54f77b26fbd';     // aller Dateien hintereinander, in dieser Reihenfolge
+const SUMME = 'd0d1767172f10f1273ec39a95528abd640eb8e26350fef83179e8b0f2076c65d';     // aller Dateien hintereinander, in dieser Reihenfolge
 const DATEIEN = ['./', 'app.css', 'app.js', 'regeln.js', 'speicher.js', 'verbindung.js', 'manifest.webmanifest',
   'symbole/ora-180.png', 'symbole/ora-192.png', 'symbole/ora-512.png', 'symbole/ora-512-rand.png'];
 const LAGER = `ora-app-${DATUM}-${STAND}`;

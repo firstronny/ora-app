@@ -314,24 +314,26 @@ function annehmen(text, vomGeraet = false) {
   const neu = R.ausDatensatz(text);
   const ablegen = (rb) => {
     try { S.schreiben(rb); } catch { hinweis('Nicht gespeichert', 'Der Speicher dieses Handys ist voll oder gesperrt.'); return; }
-    oeffnen(rb.id);
+    abgelegt(rb);
   };
   const alt = S.alle().find((r) => r.name === neu.name);
   if (!alt) { ablegen({ ...neu, id: S.neueId() }); return; }
   // Unveraendert zurueck vom Geraet: nichts zu fragen, es ist schon da.
-  if (vomGeraet && R.gleicherInhalt(alt, neu)) { oeffnen(alt.id); return; }
+  if (vomGeraet && R.gleicherInhalt(alt, neu)) { abgelegt(alt, true); return; }
   blatt('Dieses Roadbook gibt es schon',
     h('p', null, `${neu.name} ist schon in der App, geändert ${datumText(alt.geaendert)}. ${vomGeraet ? 'Auf ORA steht etwas anderes.' : `Die Datei ist von ${datumText(neu.geaendert)}.`}`),
     taste('Beide behalten', () => ablegen({ ...neu, id: S.neueId(), name: freierName(neu.name) })),
     taste(vomGeraet ? 'Durch das von ORA ersetzen' : 'Durch die Datei ersetzen', () => ablegen({ ...neu, id: alt.id }), 'rahmen'),
     taste('Abbrechen', zu, 'rahmen leise'));
 }
-// Von "Von ORA holen" aus tritt es an dessen Stelle: Zurueck fuehrt dann
-// dorthin, wo es auch steht, zu den Roadbooks.
-function oeffnen(id) {
-  if (ort() !== '#/holen') { gehe(`#/r/${id}`); return; }
+// Nach dem Holen nicht gleich ins Roadbook: Dort steht "An ORA senden", und
+// eben kam es von dort. Erst bestaetigen, wo es liegt.
+function abgelegt(rb, schonDa = false) {
+  if (ort() !== '#/holen') { gehe(`#/r/${rb.id}`); return; }
   schirmWechselt();
-  ersetze(`#/r/${id}`);
+  lage = { ...lage, geholt: { name: rb.name, schonDa } };
+  zeichnen();
+  scrollTo(0, 0);
 }
 
 // --- Installieren ----------------------------------------------------------
@@ -417,6 +419,8 @@ const holenTaste = () => taste('Von ORA holen', () => gehe('#/holen'), 'rahmen')
 // Zeichnungen, 150 x 105
 const GERAET = '<rect x="2" y="2" width="146" height="101" rx="12" fill="#2a2f36" stroke="#4a525c" stroke-width="2"/><rect x="12" y="12" width="126" height="81" rx="3" fill="#000"/>';
 const HAKEN = '<path d="M52 54l16 16 32-36" fill="none" stroke="#4db8ff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>';
+const HANDY = '<rect x="47" y="2" width="56" height="101" rx="9" fill="#2a2f36" stroke="#4a525c" stroke-width="2"/><rect x="53" y="11" width="44" height="80" rx="3" fill="#000"/>';
+const HANDY_HAKEN = '<path d="M62 52l9 9 18-20" fill="none" stroke="#4db8ff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>';
 const FRAGE = '<rect x="24" y="26" width="76" height="6" rx="3" fill="#fff"/><rect x="24" y="38" width="54" height="5" rx="2.5" fill="#4a525c"/><rect x="21" y="65" width="48" height="18" rx="4" fill="none" stroke="#4a525c" stroke-width="2"/><rect x="80" y="64" width="50" height="20" rx="4" fill="#4db8ff"/>';
 const KREUZ = '<path d="M55 32l40 40M95 32l-40 40" fill="none" stroke="#ff6b6b" stroke-width="7" stroke-linecap="round"/>';
 // Nur ein Bild von einem QR-Code, lesbar ist er nicht.
@@ -490,9 +494,10 @@ function roadbook(rb) {
 // Beide zeigen, ob das Handy gerade mit ORA verbunden ist, und schalten von
 // selbst um. da: null heisst noch nicht gefragt. Uebertragen wird direkt
 // (REGELWERK 7.7). umweg: Das hat nicht geklappt, dann geht es ueber die Seite
-// von ORA (7.4, 7.5). raus: Diese Seite wurde schon geoeffnet.
+// von ORA (7.4, 7.5). raus: Diese Seite wurde schon geoeffnet. gesendet und
+// geholt: fertig, ab da zaehlt die Verbindung nicht mehr.
 
-const LEER = { ort: null, da: null, vergeblich: false, umweg: false, raus: false, arbeitet: false, gesendet: false, seit: 0 };
+const LEER = { ort: null, da: null, vergeblich: false, umweg: false, raus: false, arbeitet: false, gesendet: false, geholt: null, seit: 0 };
 let lage = LEER;
 let runde = 0;                               // eine neue Runde beendet die alte
 const warte = (ms) => new Promise((r) => { setTimeout(r, ms); });
@@ -506,7 +511,7 @@ function lageSetzen(neu) {
   zeichnen();
 }
 
-const zuBeobachten = () => lage.ort === ort() && !lage.arbeitet && !lage.gesendet;
+const zuBeobachten = () => lage.ort === ort() && !lage.arbeitet && !lage.gesendet && !lage.geholt;
 async function beobachten() {
   const meine = ++runde;
   const gilt = () => meine === runde && zuBeobachten();
@@ -623,6 +628,13 @@ function senden(rb) {
 }
 
 function holen() {
+  if (lage.geholt) {
+    const { name, schonDa } = lage.geholt;
+    return h('main', { class: 'senden da' }, kopf(), h('h1', null, 'Von ORA holen'),
+      h('div', { class: 'zustand', role: 'status' }, bild('zeichnung', 150, 105, HANDY + HANDY_HAKEN), h('p', null, schonDa ? 'Schon auf dem Handy' : 'Erfolgreich übertragen'), h('b', null, name),
+        h('small', null, schonDa ? 'Auf ORA steht dasselbe. Du findest es unter „Meine Roadbooks“.' : 'Es ist jetzt auf deinem Handy, unter „Meine Roadbooks“.')),
+      h('footer', null, taste('Weiter', () => hinauf('#/'))));
+  }
   const oben = [kopf(zurueckTaste('Roadbooks', '#/')), h('h1', null, 'Von ORA holen')];
   // Der Umweg laeuft ueber eine Datei: Eine Seite von ORA kommt auf dem iPhone
   // nicht an den Speicher der abgelegten App. Wer sie schon offen hatte, sieht

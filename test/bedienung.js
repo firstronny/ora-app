@@ -57,7 +57,7 @@ async function doppelt(t) {
 const gesperrt = (t) => finde(t)?.disabled;
 // Stellt ORA nach (REGELWERK 7.6 und 7.7): Antwortet es, was gibt es heraus,
 // wie entscheidet es ueber ein gesendetes Roadbook?
-const beispiel = (await fetch('../testfaelle.json').then((a) => a.json())).kurzform[1];
+const [, beispiel, groesstes] = (await fetch('../testfaelle.json').then((a) => a.json())).kurzform;
 const alsBytes = (hex) => hex.match(/../g).map((x) => parseInt(x, 16));
 let oraAn = false;
 let gefragt = 0;
@@ -316,13 +316,19 @@ const ablauf = {
     const inhalt = (rb) => JSON.parse(R.zuDatensatz(rb)).pruefungen;
     leeren(); await oeffne(); ora(true); await tippe('Von ORA holen'); await bis(() => steht() === 'Mit ORA verbunden');
     gleich('nur eine Taste', [ueberschrift(), [...d().querySelectorAll('footer button, footer a')].map((b) => b.textContent), d().querySelectorAll('ol').length], ['Von ORA holen', ['Roadbook holen'], 0]);
-    await warte(450); await tippe('Roadbook holen'); await bis(() => ueberschrift() === beispiel.datensatz.name);
-    gleich('gleich offen', [ueberschrift(), rbs().length, inhalt(rbs()[0])], [beispiel.datensatz.name, 1, beispiel.datensatz.pruefungen]);
-    await tippe('Roadbooks'); gleich('zurück zu den Roadbooks', ueberschrift(), 'Meine Roadbooks');
-    await holen({ verliert: 3 }); await bis(() => ueberschrift() === beispiel.datensatz.name); gleich('unverändert: keine Frage, keine Kopie', [ueberschrift(), rbs().length, blatt() ?? null], [beispiel.datensatz.name, 1, null]);
+    ablegen('alt', 'Älteres', [[[60000]]]); await warte(450); await tippe('Roadbook holen'); await bis(() => finde('Weiter'));
+    const fertig = () => [d().querySelector('.zustand p')?.textContent, d().querySelector('.zustand b')?.textContent, [...d().querySelectorAll('button, a')].map((b) => b.textContent)];
+    gleich('bestätigt', fertig(), ['Erfolgreich übertragen', beispiel.datensatz.name, ['Weiter']]);
+    const da = () => rbs().find((r) => r.name === beispiel.datensatz.name);
+    gleich('liegt da', [rbs().length, inhalt(da())], [2, beispiel.datensatz.pruefungen]);
+    const vorher = gefragt; oraAn = false; await warte(2500); gleich('bleibt stehen und fragt nicht mehr', [fertig()[0], gefragt], ['Erfolgreich übertragen', vorher]);
+    await tippe('Weiter'); gleich('im Hauptmenü, ganz oben', [ueberschrift(), d().querySelector('.karte b').textContent], ['Meine Roadbooks', beispiel.datensatz.name]); localStorage.removeItem('ora.roadbook.alt');
+    await holen({ verliert: 3 }); await bis(() => finde('Weiter')); gleich('unverändert: keine Frage, keine Kopie', [...fertig(), rbs().length, blatt() ?? null], ['Schon auf dem Handy', beispiel.datensatz.name, ['Weiter'], 1, null]);
     const meins = rbs()[0]; localStorage.setItem(`ora.roadbook.${meins.id}`, text({ ...meins, pruefungen: [R.leerePruefung(), ...meins.pruefungen.slice(1)] }));
     await holen(); await bis(blatt); gleich('hier geändert: Rückfrage', [blatt(), Boolean(finde('Durch das von ORA ersetzen'))], ['Dieses Roadbook gibt es schon', true]);
-    await tippe('Durch das von ORA ersetzen'); gleich('ersetzt', [ueberschrift(), rbs().length, inhalt(rbs()[0])], [beispiel.datensatz.name, 1, beispiel.datensatz.pruefungen]);
+    await tippe('Durch das von ORA ersetzen'); gleich('ersetzt', [fertig()[0], rbs().length, inhalt(rbs()[0]), blatt() ?? null], ['Erfolgreich übertragen', 1, beispiel.datensatz.pruefungen, null]);
+    localStorage.setItem(`ora.roadbook.${meins.id}`, text({ ...meins, pruefungen: [R.leerePruefung(), ...meins.pruefungen.slice(1)] })); await holen(); await bis(blatt); await tippe('Beide behalten'); gleich('beide', [fertig()[1], rbs().length], [`${beispiel.datensatz.name} (2)`, 2]);
+    await oeffne(); ora(true); await tippe('Von ORA holen'); await bis(() => steht() === 'Mit ORA verbunden'); await warte(450); await tippe('Roadbook holen'); await bis(blatt); await tippe('Abbrechen'); gleich('abgebrochen', [steht(), gesperrt('Roadbook holen')], ['Mit ORA verbunden', false]);
     await holen({ absage: [1] }); await bis(blatt); gleich('leer', [blatt(), d().querySelector('dialog p').textContent], ['Nichts zu holen', 'ORA ist leer.']);
     await holen({ absage: [2, 3] }); await bis(blatt); gleich('rot', d().querySelector('dialog p').textContent, 'Erst Prüfung 3 am Gerät berichtigen.');
     await holen({ paket: alsBytes(beispiel.paket).map((b, k) => (k === 20 ? b ^ 4 : b)) }); await bis(() => links().length); gleich('kommt nicht heil an: Umweg', links(), ['ORA-Seite öffnen']);
@@ -335,7 +341,7 @@ const ablauf = {
     oraAn = false; await warte(6500); gleich('ORA wieder aus: die Schritte bleiben', [links(), Boolean(finde('Datei öffnen'))], [['ORA-Seite öffnen'], true]);
     // So kommt die Datei vom Geraet: ohne "geaendert", ohne Zeilenumbrueche.
     await waehleDatei(text({ format: 1, name: 'Vom Gerät', pruefungen: Array.from({ length: 8 }, (_, i) => ({ modus: 'abA', wegpunkte: i ? [] : [{ zeit: 60000, strecke: null }, { zeit: 90000, strecke: 780 }] })) }));
-    gleich('hereingeholt', [ueberschrift(), rbs().length, wps(1).length, wps(1)[1].strecke], ['Vom Gerät', 1, 2, 780]);
+    gleich('hereingeholt', [...fertig().slice(0, 2), rbs().length, wps(1).length, wps(1)[1].strecke], ['Erfolgreich übertragen', 'Vom Gerät', 1, 2, 780]); await tippe('Weiter'); gleich('auch über die Datei ins Hauptmenü', ueberschrift(), 'Meine Roadbooks');
     await oeffne(); ora(false); await tippe('Von ORA holen'); await bis(() => steht() === 'Noch keine Verbindung zu ORA');
     wahr('Wörter wie am Gerät', d().querySelector('main').textContent.includes('GERÄT tippen, dann bei HANDY auf VERBINDEN'));
     gleich('ohne Verbindung', [...d().querySelectorAll('footer button, footer a')].map((b) => b.textContent), ['Aktualisieren']);
@@ -437,11 +443,11 @@ const ablauf = {
       const schirme = { Übersicht: [''], Hilfe: ['#/hilfe'], Neu: ['#/neu'], Roadbook: ['#/r/a'], 'Roadbook frei': ['#/r/b'], 'Prüfung lang': ['#/r/a/1'], 'Prüfung rot': ['#/r/a/2'], 'Prüfung leer': ['#/r/a/3'],
         'Wegpunkt Z': ['#/r/a/1/Z'], 'Wegpunkt rot': ['#/r/a/2/C'], Menü: ['#/r/b', 'Mehr zu'], Löschen: ['#/r/a', 'Mehr zu', 'Löschen'], Umbenennen: ['#/r/a', 'Mehr zu', 'Umbenennen'], 
         Senden: ['#/r/b', 'An ORA senden', false], 'Senden vergeblich': ['#/r/b', 'An ORA senden', 'Aktualisieren', false], 'Senden verbunden': ['#/r/b', 'An ORA senden', true], 'Senden weiter': ['#/r/b', 'An ORA senden', true, 'An ORA senden', 'Weiter am Gerät'], 'Senden Umweg': ['#/r/b', 'An ORA senden', true, 'An ORA senden', 'Direkt'],
-        Holen: ['#/hilfe', 'Roadbooks', 'Von ORA holen', false], 'Holen verbunden': ['#/hilfe', 'Roadbooks', 'Von ORA holen', true], 'Holen Umweg': ['#/hilfe', 'Roadbooks', 'Von ORA holen', true, 'Roadbook holen', 'Direkt'], 'Installieren iPhone': [''], 'Installieren Android': [''], 'Erster Start': [''] };
+        Holen: ['#/hilfe', 'Roadbooks', 'Von ORA holen', false], 'Holen verbunden': ['#/hilfe', 'Roadbooks', 'Von ORA holen', true], 'Holen fertig': ['#/hilfe', 'Roadbooks', 'Von ORA holen', true, 'Roadbook holen', 'Erfolgreich'], 'Holen Umweg': ['#/hilfe', 'Roadbooks', 'Von ORA holen', true, 'Roadbook holen', 'Direkt'], 'Installieren iPhone': [''], 'Installieren Android': [''], 'Erster Start': [''] };
       for (const [n, [hash, ...weg]] of Object.entries(schirme)) {
         const merke = n === 'Erster Start' ? Object.entries(localStorage) : []; if (merke.length) leeren();
         const stelle2 = weg.findIndex((x) => typeof x === 'boolean'); const [verbunden = null, dann, wort] = stelle2 < 0 ? [] : weg.splice(stelle2);
-        await oeffne(hash); if (verbunden !== null) ora(verbunden, { direkt: wort !== 'Direkt' });
+        await oeffne(hash); if (verbunden !== null) { ora(verbunden, { direkt: wort !== 'Direkt', paket: alsBytes(groesstes.paket) }); [...Object.keys(localStorage)].filter((x) => localStorage.getItem(x).includes(groesstes.datensatz.name)).forEach((x) => localStorage.removeItem(x)); }
         if (weg.length) await tippe(...weg);
         if (verbunden !== null) { const soll = verbunden ? 'Mit ORA verbunden' : 'Noch keine Verbindung zu ORA'; await bis(() => steht() === soll && (!weg.includes('Aktualisieren') || links().length)); gleich(`${n}: Zustand`, steht(), soll); }
         if (dann) { await warte(450); await tippe(dann); await bis(() => d().querySelector('main').textContent.includes(wort)); wahr(`${n}: ${wort}`, d().querySelector('main').textContent.includes(wort)); }
